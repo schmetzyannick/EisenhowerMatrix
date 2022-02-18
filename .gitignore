@@ -118,3 +118,5 @@ install/EisenhowerMatrixInstaller.exe
 install/node-*.msi
 install/postgresql-*.exe
 install/innosetup-*.exe
+frontend/.angular/cache/
+backend/env.json
