@@ -1,4 +1,4 @@
-import type Bunyan from "bunyan";
+import type {Logger as PinoLogger} from "pino";
 import type {Response} from "express";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {Logger} from "./Logger";
@@ -23,7 +23,7 @@ describe("ResponseUtils", () => {
         mockLoggerError = vi.fn();
         vi.spyOn(Logger, "getLogger").mockReturnValue({
             error: mockLoggerError,
-        } as unknown as Bunyan);
+        } as unknown as PinoLogger);
     });
 
     afterEach(() => {

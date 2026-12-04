@@ -1,4 +1,4 @@
-import type Bunyan from "bunyan";
+import type {Logger as PinoLogger} from "pino";
 import type {Express} from "express";
 import request from "supertest";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
@@ -22,7 +22,7 @@ describe("TaskRouter", () => {
             info: vi.fn(),
             error: vi.fn(),
             debug: vi.fn(),
-        } as unknown as Bunyan);
+        } as unknown as PinoLogger);
         app = Server.createApp();
     });
 

@@ -1,4 +1,4 @@
-import type Bunyan from "bunyan";
+import type {Logger as PinoLogger} from "pino";
 import nconf from "nconf";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {EnvironementUtils} from "./EnvironementUtils";
@@ -12,7 +12,7 @@ describe("EnvironementUtils", () => {
         mockLoggerInfo = vi.fn();
         vi.spyOn(Logger, "getLogger").mockReturnValue({
             info: mockLoggerInfo,
-        } as unknown as Bunyan);
+        } as unknown as PinoLogger);
         vi.spyOn(nconf, "file").mockReturnValue(nconf);
     });
 

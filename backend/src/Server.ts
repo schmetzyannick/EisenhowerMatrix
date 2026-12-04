@@ -30,7 +30,7 @@ export class Server {
                     });
                 })
                 .catch((err) => {
-                    Logger.getLogger().error("Error while not startDatabaseConnection:", err);
+                    Logger.getLogger().error({err}, "Error while not startDatabaseConnection");
                     process.exit(1);
                 });
         }
@@ -73,7 +73,7 @@ export class Server {
                 await database.dbInstance.sync({force: false, alter: true});
                 couldConnect = true;
             } catch (err) {
-                Logger.getLogger().error("Could not start database connection:", err);
+                Logger.getLogger().error({err}, "Could not start database connection");
                 await new Promise<void>((resolve) => {
                     setTimeout(() => {
                         resolve();
@@ -94,7 +94,7 @@ export class Server {
         this.port = port;
         this.app = express();
         this.app.use(express.json());
-        Logger.getLogger().info("Start server for", process.env.NODE_ENV);
+        Logger.getLogger().info({env: process.env.NODE_ENV}, "Start server");
         if (process.env.NODE_ENV === "development") {
             this.app.use(cors());
         } else {
