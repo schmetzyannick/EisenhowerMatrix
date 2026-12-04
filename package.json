@@ -4,7 +4,7 @@
   "description": "Eisenhower matrix to organize your daily tasks",
   "main": "index.js",
   "engines": {
-    "node": ">=22.22.3"
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "serve:prod": "npm run build:prod && node ./dist/backend/index.js",
@@ -70,7 +70,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/nconf": "^0.10.7",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.11",
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",
     "copy-webpack-plugin": "^14.0.0",
