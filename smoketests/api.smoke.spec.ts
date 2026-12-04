@@ -1,0 +1,106 @@
+import {expect, test} from "@playwright/test";
+
+interface IApiTaskListPayload {
+    name: string;
+    tasks: [string, string, boolean, number][];
+}
+
+test.describe("Backend & PostgreSQL API Smoke Tests", () => {
+    const smokeTaskId = `__pw_api_smoke_${Date.now()}__`;
+    let createdInList: string | null = null;
+
+    test.afterEach(async ({request}) => {
+        if (!createdInList) {
+            return;
+        }
+        await request
+            .delete("/api/task", {
+                data: {
+                    task: {
+                        name: createdInList,
+                        task: [smokeTaskId, "", false, 0],
+                    },
+                },
+            })
+            .catch(() => undefined);
+        createdInList = null;
+    });
+
+    test("serves frontend HTML and persists full task CRUD lifecycle in PostgreSQL", async ({request}) => {
+        const rootRes = await request.get("/");
+        expect(rootRes.status()).toBe(200);
+        expect(await rootRes.text()).toContain("<app-root>");
+
+        const listRes = await request.get("/api/tasklist");
+        expect(listRes.status()).toBe(200);
+        const listJson = (await listRes.json()) as {taskLists: IApiTaskListPayload[]};
+        const listNames = listJson.taskLists.map((l) => l.name);
+        expect(listNames).toEqual(expect.arrayContaining(["Backlog", "Now", "Own", "Delegate", "Trash", "Done"]));
+
+        // Create task in Backlog
+        const putRes = await request.put("/api/task", {
+            data: {
+                task: {
+                    name: "Backlog",
+                    task: [smokeTaskId, "API smoke initial", false, 999],
+                },
+            },
+        });
+        expect(putRes.status()).toBe(200);
+        createdInList = "Backlog";
+
+        const afterPut = (await (await request.get("/api/tasklist")).json()) as {taskLists: IApiTaskListPayload[]};
+        const backlogTasks = afterPut.taskLists.find((l) => l.name === "Backlog")?.tasks ?? [];
+        expect(backlogTasks.some((t) => t[0] === smokeTaskId && t[1] === "API smoke initial" && t[2] === false)).toBe(
+            true,
+        );
+
+        // Update task description and status
+        const patchRes = await request.patch("/api/task", {
+            data: {
+                task: {
+                    name: "Backlog",
+                    task: [smokeTaskId, "API smoke updated", true, 998],
+                },
+            },
+        });
+        expect(patchRes.status()).toBe(200);
+
+        // Move task to Now
+        const postRes = await request.post("/api/task", {
+            data: {
+                task: {
+                    name: "Now",
+                    task: [smokeTaskId, "API smoke moved", true, 997],
+                },
+                oldListName: "Backlog",
+            },
+        });
+        expect(postRes.status()).toBe(200);
+        createdInList = "Now";
+
+        const afterMove = (await (await request.get("/api/tasklist")).json()) as {taskLists: IApiTaskListPayload[]};
+        const nowTasks = afterMove.taskLists.find((l) => l.name === "Now")?.tasks ?? [];
+        expect(nowTasks.some((t) => t[0] === smokeTaskId && t[1] === "API smoke moved" && t[2] === true)).toBe(true);
+
+        // Invalid payload returns 404 without crashing server
+        const invalidRes = await request.put("/api/task", {data: {}});
+        expect(invalidRes.status()).toBe(404);
+
+        // Delete smoke task and verify cleanup
+        const delRes = await request.delete("/api/task", {
+            data: {
+                task: {
+                    name: "Now",
+                    task: [smokeTaskId, "API smoke moved", true, 997],
+                },
+            },
+        });
+        expect(delRes.status()).toBe(200);
+        createdInList = null;
+
+        const afterDel = (await (await request.get("/api/tasklist")).json()) as {taskLists: IApiTaskListPayload[]};
+        const anyRemaining = afterDel.taskLists.some((l) => l.tasks.some((t) => t[0] === smokeTaskId));
+        expect(anyRemaining).toBe(false);
+    });
+});

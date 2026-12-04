@@ -10,6 +10,7 @@ if (!fs.existsSync(path.join(__dirname, "backend", "env.json"))) {
 }
 
 const webpackConfig = {
+    mode: process.env.NODE_ENV === "production" ? "production" : "development",
     name: "server",
     target: "node",
     externals: [nodeExternals()],

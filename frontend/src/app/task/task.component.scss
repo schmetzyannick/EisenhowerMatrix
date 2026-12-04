@@ -1,4 +1,4 @@
-@import "src/utils/variables";
+@use "../../utils/variables" as *;
 
 $checkbox-width: 16px;
 
@@ -14,9 +14,5 @@ $checkbox-width: 16px;
 
   mat-form-field{
     width: calc(100% - #{$checkbox-width} - #{$spacing});
-
-    ::ng-deep .mat-form-field-wrapper {
-      margin-bottom: -1.25em;
-    }
   }
 }

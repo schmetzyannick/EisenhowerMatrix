@@ -1,7 +1,6 @@
 import nconf from "nconf";
 import path from "path";
 import {Logger} from "./Logger";
-import base64 from "base-64";
 
 /**
  * Singeton class to get the current environment.
@@ -67,7 +66,7 @@ export class EnvironementUtils {
         if (password === "postgres") {
             return password;
         } else {
-            return base64.decode(password);
+            return Buffer.from(password, "base64").toString("utf8");
         }
     }
 }

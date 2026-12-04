@@ -18,12 +18,17 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
+          "builder": "@angular/build:application",
           "options": {
-            "outputPath": "./dist/frontend",
+            "outputPath": {
+              "base": "./dist/frontend",
+              "browser": ""
+            },
             "index": "./frontend/src/index.html",
-            "main": "./frontend/src/main.ts",
-            "polyfills": "./frontend/src/polyfills.ts",
+            "browser": "./frontend/src/main.ts",
+            "polyfills": [
+              "zone.js"
+            ],
             "tsConfig": "./frontend/tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -31,13 +36,17 @@
               "./frontend/src/assets"
             ],
             "styles": [
-              "./node_modules/@angular/material/prebuilt-themes/pink-bluegrey.css",
               "./frontend/src/styles.scss"
             ],
             "scripts": []
           },
           "configurations": {
             "production": {
+              "optimization": {
+                "scripts": true,
+                "styles": true,
+                "fonts": false
+              },
               "budgets": [
                 {
                   "type": "initial",
@@ -59,51 +68,37 @@
               "outputHashing": "all"
             },
             "development": {
-              "buildOptimizer": false,
               "optimization": false,
-              "vendorChunk": true,
               "extractLicenses": false,
-              "sourceMap": true,
-              "namedChunks": true
+              "sourceMap": true
             }
           },
           "defaultConfiguration": "production"
         },
         "serve": {
-          "builder": "@angular-devkit/build-angular:dev-server",
+          "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "browserTarget": "frontend:build:production"
+              "buildTarget": "frontend:build:production"
             },
             "development": {
-              "browserTarget": "frontend:build:development"
+              "buildTarget": "frontend:build:development"
             }
           },
           "defaultConfiguration": "development"
         },
         "extract-i18n": {
-          "builder": "@angular-devkit/build-angular:extract-i18n",
+          "builder": "@angular/build:extract-i18n",
           "options": {
-            "browserTarget": "frontend:build"
+            "buildTarget": "frontend:build"
           }
         },
         "test": {
-          "builder": "@angular-devkit/build-angular:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "main": "./frontend/src/test.ts",
-            "polyfills": "./frontend/src/polyfills.ts",
             "tsConfig": "./frontend/tsconfig.spec.json",
-            "karmaConfig": "./frontend/karma.conf.js",
-            "inlineStyleLanguage": "scss",
-            "assets": [
-              "./frontend/src/favicon.ico",
-              "./frontend/src/assets"
-            ],
-            "styles": [
-              "./node_modules/@angular/material/prebuilt-themes/pink-bluegrey.css",
-              "./frontend/src/styles.scss"
-            ],
-            "scripts": []
+            "buildTarget": "::development",
+            "runner": "vitest"
           }
         }
       }

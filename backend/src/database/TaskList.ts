@@ -1,4 +1,4 @@
-import Sequelize, {Model, Sequelize as SequelizeDatabase} from "sequelize";
+import {DataTypes, Model, Sequelize} from "sequelize";
 import {TaskListEnum} from "../../../shared/types/TaskListEnum";
 import {User} from "./User";
 
@@ -10,21 +10,21 @@ export class TaskList extends Model {
      * Creates the tasklist table in the provided Sequelize instance.
      * @param sequelize Sequelize instance to.
      */
-    public static initialize(sequelize: SequelizeDatabase): void {
+    public static initialize(sequelize: Sequelize): void {
         this.init(
             {
                 id: {
-                    type: Sequelize.INTEGER,
+                    type: DataTypes.INTEGER,
                     allowNull: false,
                     autoIncrement: true,
                     primaryKey: true,
                 },
                 name: {
-                    type: Sequelize.STRING,
+                    type: DataTypes.STRING,
                     allowNull: false,
                 },
                 userId: {
-                    type: Sequelize.INTEGER,
+                    type: DataTypes.INTEGER,
                     references: {
                         model: User,
                         key: "id",

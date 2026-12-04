@@ -112,3 +112,5 @@ backend/env.json
 .angular/cache/
 *.gz
 *.zip
+test-results/
+playwright-report/
