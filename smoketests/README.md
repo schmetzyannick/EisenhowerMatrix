@@ -3,8 +3,9 @@
 Playwright end-to-end smoke tests verifying the production bundle (`dist/backend/index.js` + `dist/frontend/index.html`) against a running PostgreSQL instance.
 
 ## Prerequisites
-1. PostgreSQL is running and configured in `backend/env.json`.
+1. PostgreSQL is running and configured in `backend/env.json` (or defaults to `localhost:5432` / `postgres`, matching the CI `postgres:18` service container).
 2. Production bundle is built (`npm run build:prod`).
+3. On CI (`CI=true`), Playwright uses bundled Chromium (`npx playwright install --with-deps chromium`); locally on Windows it uses Microsoft Edge (`channel: "msedge"`).
 
 ## Run
 ```bash

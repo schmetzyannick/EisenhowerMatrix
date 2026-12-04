@@ -31,11 +31,25 @@ test.describe("Backend & PostgreSQL API Smoke Tests", () => {
         expect(rootRes.status()).toBe(200);
         expect(await rootRes.text()).toContain("<app-root>");
 
+        const expectedLists = ["Backlog", "Now", "Own", "Delegate", "Trash", "Done"];
+        const initialRes = await request.get("/api/tasklist");
+        expect(initialRes.status()).toBe(200);
+        const initialJson = (await initialRes.json()) as {taskLists: IApiTaskListPayload[]};
+        const existingNames = new Set(initialJson.taskLists.map((l) => l.name));
+
+        // Bootstrap any missing standard tasklists on a fresh CI database
+        for (const listName of expectedLists) {
+            if (!existingNames.has(listName)) {
+                const createListRes = await request.put("/api/tasklist", {data: {listName}});
+                expect(createListRes.status()).toBe(200);
+            }
+        }
+
         const listRes = await request.get("/api/tasklist");
         expect(listRes.status()).toBe(200);
         const listJson = (await listRes.json()) as {taskLists: IApiTaskListPayload[]};
         const listNames = listJson.taskLists.map((l) => l.name);
-        expect(listNames).toEqual(expect.arrayContaining(["Backlog", "Now", "Own", "Delegate", "Trash", "Done"]));
+        expect(listNames).toEqual(expect.arrayContaining(expectedLists));
 
         // Create task in Backlog
         const putRes = await request.put("/api/task", {

@@ -6,10 +6,10 @@ export default defineConfig({
     fullyParallel: false,
     timeout: process.env.SMOKE_SLOWMO ? 90_000 : 30_000,
     retries: 0,
-    reporter: [["list"]],
+    reporter: process.env.CI ? [["list"], ["html", {open: "never"}]] : [["list"]],
     use: {
         baseURL: "http://localhost:4200",
-        channel: "msedge",
+        channel: process.env.CI ? undefined : "msedge",
         viewport: {width: 1440, height: 900},
         launchOptions: {
             slowMo: process.env.SMOKE_SLOWMO ? Number(process.env.SMOKE_SLOWMO) : 0,
@@ -20,7 +20,7 @@ export default defineConfig({
     webServer: {
         command: "node ../dist/backend/index.js",
         url: "http://localhost:4200/api/tasklist",
-        reuseExistingServer: true,
+        reuseExistingServer: !process.env.CI,
         timeout: 30_000,
     },
 });
