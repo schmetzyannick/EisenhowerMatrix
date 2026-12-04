@@ -114,3 +114,7 @@ backend/env.json
 *.zip
 test-results/
 playwright-report/
+install/EisenhowerMatrixInstaller.exe
+install/node-*.msi
+install/postgresql-*.exe
+install/innosetup-*.exe
