@@ -1,17 +1,24 @@
-import {Component} from '@angular/core';
-import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
-import {TaskSection} from 'src/utils/TaskSection';
-import {TaskPersistenceUtils} from 'src/utils/TaskPersistenceUtils';
+import {CommonModule} from '@angular/common';
+import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {CdkDragDrop, DragDropModule, moveItemInArray} from '@angular/cdk/drag-drop';
+import {MatButtonModule} from '@angular/material/button';
+import {MatIconModule} from '@angular/material/icon';
+import {TaskSection} from '../utils/TaskSection';
+import {TaskPersistenceUtils} from '../utils/TaskPersistenceUtils';
 import {TaskListEnum} from '../../../shared/types/TaskListEnum';
-import {Logger} from 'src/utils/Logger';
+import {Logger} from '../utils/Logger';
+import {TaskComponent} from './task/task.component';
 
 /**
- * TODO: add comment.
+ * The root application component.
  */
 @Component({
     selector: 'app-root',
+    imports: [CommonModule, FormsModule, DragDropModule, MatButtonModule, MatIconModule, TaskComponent],
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AppComponent {
     /**
@@ -231,7 +238,7 @@ export class AppComponent {
             task[3] = index;
         });
         for (const task of event.container.data) {
-            TaskPersistenceUtils.updateTask({
+            await TaskPersistenceUtils.updateTask({
                 name: containerName as TaskListEnum,
                 task: task,
             });
@@ -241,7 +248,7 @@ export class AppComponent {
                 task[3] = index;
             });
             for (const task of event.previousContainer.data) {
-                TaskPersistenceUtils.updateTask({
+                await TaskPersistenceUtils.updateTask({
                     name: oldContainerName as TaskListEnum,
                     task: task,
                 });

@@ -1,10 +1,12 @@
 import express, {Express} from "express";
+import fs from "fs";
 import path from "path";
 import {Database} from "./database/Database";
 import {User} from "./database/User";
 import {TaskListRouter} from "./router/TasklistRouter";
 import {TaskRouter} from "./router/TaskRouter";
 import {Logger} from "./utils/Logger";
+import {ResponseUtils} from "./utils/ResonseUtils";
 import process from "process";
 import cors from "cors";
 
@@ -18,7 +20,7 @@ export class Server {
     public static startServer(): void {
         if (this.instance === undefined) {
             Server.instance = new Server(4200);
-            Server.instance.registerRoutes();
+            Server.instance.initRoutes();
             const db = Database.getInstance();
             this.startDatabaseConnection(db)
                 .then(async () => {
@@ -28,7 +30,7 @@ export class Server {
                     });
                 })
                 .catch((err) => {
-                    Logger.getLogger().error("Error while not startDatabaseConnection:", err);
+                    Logger.getLogger().error({err}, "Error while not startDatabaseConnection");
                     process.exit(1);
                 });
         }
@@ -47,6 +49,16 @@ export class Server {
         }
     }
 
+    /**
+     * Creates and configures an Express application without connecting to the database or listening on a port.
+     * @returns The configured Express application.
+     */
+    public static createApp(): Express {
+        const server = new Server(0);
+        server.initRoutes();
+        return server.getApp();
+    }
+
     private static instance: Server;
 
     /**
@@ -61,7 +73,7 @@ export class Server {
                 await database.dbInstance.sync({force: false, alter: true});
                 couldConnect = true;
             } catch (err) {
-                Logger.getLogger().error("Could not start database connection:", err);
+                Logger.getLogger().error({err}, "Could not start database connection");
                 await new Promise<void>((resolve) => {
                     setTimeout(() => {
                         resolve();
@@ -75,14 +87,14 @@ export class Server {
     private app: Express;
 
     /**
-     * TODO: add comment.
-     * @param port
+     * Creates a new server instance.
+     * @param port The port on which the server will listen.
      */
     constructor(port: number) {
         this.port = port;
         this.app = express();
         this.app.use(express.json());
-        Logger.getLogger().info("Start server for", process.env.NODE_ENV);
+        Logger.getLogger().info({env: process.env.NODE_ENV}, "Start server");
         if (process.env.NODE_ENV === "development") {
             this.app.use(cors());
         } else {
@@ -91,9 +103,43 @@ export class Server {
         }
     }
 
+    /**
+     * Registers all routes and error-handling middleware on the Express application.
+     */
+    public initRoutes(): void {
+        this.registerRoutes();
+        if (process.env.NODE_ENV !== "development") {
+            const indexHtmlPath = path.join(__dirname, "../frontend/index.html");
+            this.app.use((req: express.Request, res: express.Response, next: express.NextFunction): void => {
+                if (req.method === "GET" && !req.path.startsWith("/api") && fs.existsSync(indexHtmlPath)) {
+                    res.sendFile(indexHtmlPath);
+                    return;
+                }
+                next();
+            });
+        }
+        this.app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction): void => {
+            if (res.headersSent) {
+                next(err);
+                return;
+            }
+            ResponseUtils.sendResponseServerError(res, err);
+        });
+    }
+
+    /**
+     * Returns the configured Express application instance.
+     * @returns The Express application.
+     */
+    public getApp(): Express {
+        return this.app;
+    }
+
     private registerRoutes(): void {
         TaskListRouter.registerRoutes(this.app);
         TaskRouter.registerRoutes(this.app);
     }
 }
-Server.startServer();
+if (process.env.VITEST !== "true") {
+    Server.startServer();
+}

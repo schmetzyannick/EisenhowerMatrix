@@ -47,6 +47,7 @@ export class TaskRouter {
                     },
                 });
                 if (taskList === null) {
+                    ResponseUtils.sendResponseUserError(res, `Could not find tasklist ${task.name}`);
                     return;
                 }
                 await Task.create({
@@ -59,6 +60,7 @@ export class TaskRouter {
             }
         } else {
             ResponseUtils.sendResponseUserError(res, "Please provide a proper task!");
+            return;
         }
         ResponseUtils.sendResponseOk(res, {});
     }
@@ -93,10 +95,12 @@ export class TaskRouter {
                 );
                 if (updated[0] === 0) {
                     ResponseUtils.sendResponseUserError(res, `Could not update task ${task.task[0]}`);
+                    return;
                 }
             }
         } else {
             ResponseUtils.sendResponseUserError(res, "Please provide a proper task!");
+            return;
         }
         ResponseUtils.sendResponseOk(res, {});
     }
@@ -128,10 +132,12 @@ export class TaskRouter {
                         res,
                         `Could not delete task ${task.task[0]} from tasklist ${task.name}`,
                     );
+                    return;
                 }
             }
         } else {
             ResponseUtils.sendResponseUserError(res, "Please provide a proper task!");
+            return;
         }
         ResponseUtils.sendResponseOk(res, {});
     }
@@ -194,10 +200,12 @@ export class TaskRouter {
                 );
                 if (updated[0] === 0) {
                     ResponseUtils.sendResponseUserError(res, `Could not update task ${task.task[0]}`);
+                    return;
                 }
             }
         } else {
             ResponseUtils.sendResponseUserError(res, "Please provide a proper task!");
+            return;
         }
         ResponseUtils.sendResponseOk(res, {});
     }

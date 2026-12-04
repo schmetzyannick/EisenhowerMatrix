@@ -1,28 +1,78 @@
-import {Component, OnInit, Output, EventEmitter, Input, ViewChild, NgZone} from '@angular/core';
-import {CdkTextareaAutosize} from '@angular/cdk/text-field';
-import {ITask} from 'src/utils/ITask';
+import {CdkTextareaAutosize, TextFieldModule} from '@angular/cdk/text-field';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    EventEmitter,
+    Input,
+    NgZone,
+    OnInit,
+    Output,
+    ViewChild,
+} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {MatButtonModule} from '@angular/material/button';
+import {MatCheckboxModule} from '@angular/material/checkbox';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatInputModule} from '@angular/material/input';
 import {take} from 'rxjs/operators';
+import {ITask} from '../../utils/ITask';
 
 /**
  * The Task component.
  */
 @Component({
     selector: 'app-task',
+    imports: [
+        FormsModule,
+        MatCheckboxModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatIconModule,
+        MatButtonModule,
+        TextFieldModule,
+    ],
     templateUrl: './task.component.html',
     styleUrls: ['./task.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class TaskComponent implements OnInit, ITask {
-    @Input('desc') desc: string;
-    @Input('ident') ident: string;
-    @Input('listName') listName: string;
-    @Input('doneState') doneState: boolean;
-    @Input('priorityInList') priorityInList: number;
-    @Output() deleteInParent: EventEmitter<[string, string]> = new EventEmitter();
-    @Output() changeTaskValue: EventEmitter<[string, string, string, number]> = new EventEmitter();
-    @Output() checkBoxClicked: EventEmitter<[string, string, boolean]> = new EventEmitter();
-    // eslint-disable-next-line
-    // @ts-ignore
-    @ViewChild('autosize') autosize: CdkTextareaAutosize;
+    /**
+     * Text, the user can enter.
+     */
+    @Input('desc') public desc: string;
+    /**
+     * Task identifier.
+     */
+    @Input('ident') public ident: string;
+    /**
+     * Name of the section.
+     */
+    @Input('listName') public listName: string;
+    /**
+     * Checkbox state.
+     */
+    @Input('doneState') public doneState: boolean;
+    /**
+     * Section position.
+     */
+    @Input('priorityInList') public priorityInList: number;
+    /**
+     * Delete event emitter.
+     */
+    @Output() public deleteInParent: EventEmitter<[string, string]> = new EventEmitter();
+    /**
+     * Change event emitter.
+     */
+    @Output() public changeTaskValue: EventEmitter<[string, string, string, number]> = new EventEmitter();
+    /**
+     * Checkbox click event emitter.
+     */
+    @Output() public checkBoxClicked: EventEmitter<[string, string, boolean]> = new EventEmitter();
+    /**
+     * Textarea autosize directive.
+     */
+    @ViewChild('autosize') public autosize!: CdkTextareaAutosize;
 
     /**
      * @param _ngZone Https://material.angular.io/cdk/text-field/overview.

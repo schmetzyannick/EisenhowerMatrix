@@ -1,7 +1,6 @@
 import nconf from "nconf";
 import path from "path";
 import {Logger} from "./Logger";
-import base64 from "base-64";
 
 /**
  * Singeton class to get the current environment.
@@ -28,7 +27,7 @@ export class EnvironementUtils {
      */
     public getPostgresHost(): string {
         const host = nconf.get("postgresHost") || "localhost";
-        Logger.getLogger().info("Postgres host", host);
+        Logger.getLogger().info({host}, "Postgres host");
         return host;
     }
 
@@ -37,7 +36,7 @@ export class EnvironementUtils {
      */
     public getPostgresPort(): number {
         const port = nconf.get("postgresPort") || 5432;
-        Logger.getLogger().info("Postgres port", port);
+        Logger.getLogger().info({port}, "Postgres port");
         return port;
     }
 
@@ -46,7 +45,7 @@ export class EnvironementUtils {
      */
     public getPostgresDatabase(): string {
         const database = nconf.get("postgresDatabase") || "postgres";
-        Logger.getLogger().info("Postgres database", database);
+        Logger.getLogger().info({database}, "Postgres database");
         return database;
     }
 
@@ -55,7 +54,7 @@ export class EnvironementUtils {
      */
     public getPostgresUser(): string {
         const user = nconf.get("postgresUser") || "postgres";
-        Logger.getLogger().info("Postgres user", user);
+        Logger.getLogger().info({user}, "Postgres user");
         return user;
     }
 
@@ -67,7 +66,7 @@ export class EnvironementUtils {
         if (password === "postgres") {
             return password;
         } else {
-            return base64.decode(password);
+            return Buffer.from(password, "base64").toString("utf8");
         }
     }
 }
