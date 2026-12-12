@@ -1,17 +1,17 @@
 # Graph Report - EisenhowerMatrix  (2026-12-12)
 
 ## Corpus Check
-- 51 files · ~11,565 words
+- 58 files · ~12,255 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 16 file(s) not represented in the graph (top: (none) 9, .scss 4, .ico 1)
 
 ## Summary
-- 441 nodes · 730 edges · 43 communities (26 shown, 17 thin omitted)
+- 476 nodes · 758 edges · 41 communities (28 shown, 13 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 2 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6745b614`
+- Built from commit: `e0283101`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -30,32 +30,30 @@
 - devDependencies
 - options
 - frontend
-- architect
+- Q: Why does @playwright/test connect Docs, Installer & Smoke Tests to Root Package Metadata?
 - updates
-- development
-- TaskRouter
+- Q: What connects ../tsconfig.json, Backlog, Done to the rest of the system?
+- Q: Should Frontend App & Persistence be split into smaller, more focused modules?
 - @playwright/test
 - webpack.config.js
 - Frontend
-- production
-- schematics
+- Q: Why does scripts connect NPM Build & Test Scripts to Root Package Metadata?
+- Q: Should GitHub Actions CI Workflow be split into smaller, more focused modules?
 - EisenhowerMatrix End-to-End Smoke Tests
-- build
+- Q: Why does express connect Database Entities & Tasklists to Root Package Metadata, Runtime Package Dependencies?
 - README.md
 - EisenhowerMatrix Windows Installer
 - repository
 - environment.ts
 - environment.prod.ts
-- @angular/cli@^22.3.0
-- copy-webpack-plugin
-- cross-env@^10.1.0
+- Q: Should Runtime Package Dependencies be split into smaller, more focused modules?
+- @angular/build@^22.3.0
+- @types/nconf@^0.10.7
 - eslint-config-prettier@^10.1.9
 - jsdom@^31.0.1
-- prettier@^3.10.1
+- webpack-cli@^7.3.1
 - ts-loader@^9.6.2
-- @types/express@^5.0.6
 - @types/supertest@^7.2.1
-- typescript@~6.0.3
 - webpack
 - webpack-node-externals
 
@@ -86,7 +84,7 @@
 ## Import Cycles
 - 2-file cycle: `frontend/src/app/app.component.ts -> frontend/src/utils/TaskPersistenceUtils.ts -> frontend/src/app/app.component.ts`
 
-## Communities (43 total, 17 thin omitted)
+## Communities (41 total, 13 thin omitted)
 
 ### Community 0 - "TaskListEnum"
 Cohesion: 0.12
@@ -97,12 +95,12 @@ Cohesion: 0.06
 Nodes (38): POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, jobs, lint, smoke-tests, runs-on, steps (+30 more)
 
 ### Community 2 - "Server.ts"
-Cohesion: 0.16
-Nodes (13): Task, TaskList, User, Logger, ResponseUtils, IMockResponse, vitest@^5.1.2, express (+5 more)
+Cohesion: 0.14
+Nodes (12): Task, TaskList, User, Logger, IMockResponse, vitest@^5.1.2, express, nconf (+4 more)
 
 ### Community 3 - "Server"
 Cohesion: 0.10
-Nodes (4): Database, TaskListRouter, Server, EnvironementUtils
+Nodes (7): Database, TaskListRouter, TaskRouter, Server, EnvironementUtils, ResponseUtils, isIApiTask()
 
 ### Community 4 - "dependencies"
 Cohesion: 0.07
@@ -125,64 +123,68 @@ Cohesion: 0.12
 Nodes (15): compilerOptions, emitDecoratorMetadata, esModuleInterop, experimentalDecorators, forceConsistentCasingInFileNames, module, moduleResolution, outDir (+7 more)
 
 ### Community 9 - "package.json"
-Cohesion: 0.13
-Nodes (14): author, bugs, url, description, @angular/compiler-cli@^22.3.2, engines, node, homepage (+6 more)
+Cohesion: 0.12
+Nodes (16): author, bugs, url, description, cross-env@^10.1.0, @types/express@^5.0.6, engines, node (+8 more)
 
 ### Community 10 - "eslint.config.mjs"
 Cohesion: 0.14
 Nodes (13): TARGET_FILES, eslint@^10.16.0, @eslint/js@^10.0.1, eslint-plugin-jsdoc@^65.7.2, eslint-plugin-prettier@^5.5.7, globals@^17.15.0, typescript-eslint@^8.74.0, eslint (+5 more)
 
 ### Community 11 - "devDependencies"
-Cohesion: 0.14
-Nodes (14): devDependencies, @angular/build@^22.3.0, supertest@^7.3.2, @types/cors@^2.8.19, @types/nconf@^0.10.7, @types/node@^26.6.11, @vitest/coverage-v8@^5.1.2, webpack-cli@^7.3.1 (+6 more)
+Cohesion: 0.11
+Nodes (18): devDependencies, @angular/cli@^22.3.0, @angular/compiler-cli@^22.3.2, copy-webpack-plugin@^14.0.0, prettier@^3.10.1, supertest@^7.3.2, @types/cors@^2.8.19, @types/node@^26.6.11 (+10 more)
 
 ### Community 12 - "options"
-Cohesion: 0.18
-Nodes (11): options, assets, browser, index, inlineStyleLanguage, outputPath, polyfills, scripts (+3 more)
+Cohesion: 0.06
+Nodes (40): build, extract-i18n, serve, test, builder, configurations, defaultConfiguration, options (+32 more)
 
 ### Community 13 - "frontend"
-Cohesion: 0.20
-Nodes (9): prefix, projectType, root, sourceRoot, newProjectRoot, projects, frontend, $schema (+1 more)
+Cohesion: 0.13
+Nodes (14): prefix, projectType, root, schematics, sourceRoot, newProjectRoot, projects, frontend (+6 more)
 
-### Community 14 - "architect"
-Cohesion: 0.22
-Nodes (10): extract-i18n, test, builder, options, architect, buildTarget, runner, tsConfig (+2 more)
+### Community 14 - "Q: Why does @playwright/test connect Docs, Installer & Smoke Tests to Root Package Metadata?"
+Cohesion: 0.40
+Nodes (4): Answer, Outcome, Q: Why does @playwright/test connect Docs, Installer & Smoke Tests to Root Package Metadata?, Source Nodes
 
 ### Community 15 - "updates"
 Cohesion: 0.20
 Nodes (9): default-days, interval, updates, cooldown, directory, package-ecosystem, schedule, target-branch (+1 more)
 
-### Community 16 - "development"
-Cohesion: 0.22
-Nodes (9): serve, development, buildTarget, extractLicenses, optimization, sourceMap, builder, configurations (+1 more)
+### Community 16 - "Q: What connects ../tsconfig.json, Backlog, Done to the rest of the system?"
+Cohesion: 0.40
+Nodes (4): Answer, Outcome, Q: What connects ../tsconfig.json, Backlog, Done to the rest of the system?, Source Nodes
+
+### Community 17 - "Q: Should Frontend App & Persistence be split into smaller, more focused modules?"
+Cohesion: 0.40
+Nodes (4): Answer, Outcome, Q: Should Frontend App & Persistence be split into smaller, more focused modules?, Source Nodes
 
 ### Community 18 - "@playwright/test"
 Cohesion: 0.22
 Nodes (4): @playwright/test@^1.65.2, @playwright/test, IApiTaskListPayload, IApiTaskListPayload
 
 ### Community 19 - "webpack.config.js"
-Cohesion: 0.22
+Cohesion: 0.20
 Nodes (7): console, CopyPlugin, fs, nodeExternals, path, webpack, webpackConfig
 
 ### Community 20 - "Frontend"
 Cohesion: 0.25
 Nodes (7): Build, Code scaffolding, Development server, Frontend, Further help, Running end-to-end tests, Running unit tests
 
-### Community 21 - "production"
-Cohesion: 0.33
-Nodes (6): production, budgets, buildTarget, fileReplacements, optimization, outputHashing
-
-### Community 22 - "schematics"
+### Community 21 - "Q: Why does scripts connect NPM Build & Test Scripts to Root Package Metadata?"
 Cohesion: 0.40
-Nodes (5): schematics, strict, style, @schematics/angular:application, @schematics/angular:component
+Nodes (4): Answer, Outcome, Q: Why does scripts connect NPM Build & Test Scripts to Root Package Metadata?, Source Nodes
+
+### Community 22 - "Q: Should GitHub Actions CI Workflow be split into smaller, more focused modules?"
+Cohesion: 0.40
+Nodes (4): Answer, Outcome, Q: Should GitHub Actions CI Workflow be split into smaller, more focused modules?, Source Nodes
 
 ### Community 23 - "EisenhowerMatrix End-to-End Smoke Tests"
 Cohesion: 0.40
 Nodes (4): Covered Specs, EisenhowerMatrix End-to-End Smoke Tests, Prerequisites, Run
 
-### Community 24 - "build"
-Cohesion: 0.50
-Nodes (4): build, builder, configurations, defaultConfiguration
+### Community 24 - "Q: Why does express connect Database Entities & Tasklists to Root Package Metadata, Runtime Package Dependencies?"
+Cohesion: 0.40
+Nodes (4): Answer, Outcome, Q: Why does express connect Database Entities & Tasklists to Root Package Metadata, Runtime Package Dependencies?, Source Nodes
 
 ### Community 25 - "README.md"
 Cohesion: 0.50
@@ -192,10 +194,14 @@ Nodes (3): EisenhowerMatrix, Installation Linux, Installation Windows
 Cohesion: 0.67
 Nodes (3): repository, type, url
 
+### Community 30 - "Q: Should Runtime Package Dependencies be split into smaller, more focused modules?"
+Cohesion: 0.40
+Nodes (4): Answer, Outcome, Q: Should Runtime Package Dependencies be split into smaller, more focused modules?, Source Nodes
+
 ## Knowledge Gaps
 - **7 isolated node(s):** `../tsconfig.json`, `Backlog`, `Done`, `Now`, `Delegate` (+2 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 185 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 213 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Work-memory lessons
 
@@ -207,16 +213,16 @@ Nodes (3): repository, type, url
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `scripts` connect `scripts` to `package.json`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **What connects `../tsconfig.json`, `Backlog`, `Done` to the rest of the system?**
   _7 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `TaskListEnum` be split into smaller, more focused modules?**
   _Cohesion score 0.11980676328502415 - nodes in this community are weakly interconnected._
-- **Why does `devDependencies` connect `devDependencies` to `cross-env@^10.1.0`, `eslint-config-prettier@^10.1.9`, `jsdom@^31.0.1`, `prettier@^3.10.1`, `ts-loader@^9.6.2`, `@types/express@^5.0.6`, `@types/supertest@^7.2.1`, `typescript@~6.0.3`, `Server.ts`, `package.json`, `eslint.config.mjs`, `webpack`, `webpack-node-externals`, `@playwright/test`, `@angular/cli@^22.3.0`, `copy-webpack-plugin`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **Why does `devDependencies` connect `devDependencies` to `@types/nconf@^0.10.7`, `eslint-config-prettier@^10.1.9`, `jsdom@^31.0.1`, `Server.ts`, `ts-loader@^9.6.2`, `webpack-cli@^7.3.1`, `@types/supertest@^7.2.1`, `webpack`, `package.json`, `eslint.config.mjs`, `webpack-node-externals`, `@playwright/test`, `@angular/build@^22.3.0`?**
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._
 - **Should `with` be split into smaller, more focused modules?**
   _Cohesion score 0.05668016194331984 - nodes in this community are weakly interconnected._
 - **Why does `express` connect `Server.ts` to `package.json`, `dependencies`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
-- **Should `Server` be split into smaller, more focused modules?**
-  _Cohesion score 0.09885057471264368 - nodes in this community are weakly interconnected._
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+- **Should `Server.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.1353658536585366 - nodes in this community are weakly interconnected._
