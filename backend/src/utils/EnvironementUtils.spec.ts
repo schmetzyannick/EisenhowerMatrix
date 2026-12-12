@@ -8,6 +8,9 @@ describe("EnvironementUtils", () => {
     let mockLoggerInfo: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
+        for (const key of ["HOST", "PORT", "DB", "USER", "PASSWORD"]) {
+            vi.stubEnv(`POSTGRES_${key}`, "");
+        }
         (EnvironementUtils as unknown as {instance: EnvironementUtils | undefined}).instance = undefined;
         mockLoggerInfo = vi.fn();
         vi.spyOn(Logger, "getLogger").mockReturnValue({
@@ -19,6 +22,7 @@ describe("EnvironementUtils", () => {
     afterEach(() => {
         (EnvironementUtils as unknown as {instance: EnvironementUtils | undefined}).instance = undefined;
         vi.restoreAllMocks();
+        vi.unstubAllEnvs();
     });
 
     it("returns a singleton instance and loads env.json once", () => {
@@ -87,6 +91,5 @@ describe("EnvironementUtils", () => {
         expect(envUtils.getPostgresDatabase()).toBe("mydb");
         expect(envUtils.getPostgresUser()).toBe("me");
         expect(envUtils.getPostgresPassword()).toBe("plain-secret");
-        vi.unstubAllEnvs();
     });
 });

@@ -25,6 +25,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-postgres}
       LOG_TO_FILE: "false"
+    init: true
     read_only: true
     tmpfs:
       - /tmp
@@ -45,6 +46,7 @@ services:
   # Defaults to smoke tests against the running distroless `web` container.
   test:
     profiles: ["test"]
+    init: true
     build:
       context: .
       dockerfile: Dockerfile.test
