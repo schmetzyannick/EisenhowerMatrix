@@ -1,50 +1,53 @@
-import Bunyan from "bunyan";
 import fs from "fs";
 import path from "path";
-import * as bunyanDebugStream from "bunyan-debug-stream";
+import pino, {Logger as PinoLogger} from "pino";
+import pretty from "pino-pretty";
 
 /**
- * Abstract Logger, each service should have his own logger.
+ * Abstract Logger, each service should have its own logger.
  */
 export class Logger {
     /**
      * Getter for the logger.
+     * @returns The singleton Pino logger instance.
      */
-    public static getLogger(): Bunyan {
+    public static getLogger(): PinoLogger {
         if (Logger.instance === undefined) {
             Logger.instance = new Logger("EisenhowerMatrix");
         }
-        return Logger.instance.bunyanLogger;
+        return Logger.instance.pinoLogger;
     }
 
     private static instance: Logger;
 
-    protected readonly bunyanLogger: Bunyan;
+    protected readonly pinoLogger: PinoLogger;
 
+    /**
+     * Creates a new Logger instance writing formatted logs to console and JSON logs to file.
+     * @param name Service name used for the log file and logger metadata.
+     */
     protected constructor(name: string) {
-        const logFilePath = path.join(process.cwd(), "logs", name + ".log");
-        if (!fs.existsSync(path.join(process.cwd(), "logs"))) {
-            fs.mkdirSync(path.join(process.cwd(), "logs"));
+        const logsDir = path.join(process.cwd(), "logs");
+        const logFilePath = path.join(logsDir, name + ".log");
+        if (!fs.existsSync(logsDir)) {
+            fs.mkdirSync(logsDir, {recursive: true});
         }
-        fs.appendFileSync(logFilePath, "");
-        this.bunyanLogger = new Bunyan({
-            name,
-            streams: [
+        const level = process.env.NODE_ENV === "production" ? "info" : "debug";
+        this.pinoLogger = pino(
+            {
+                name,
+                level,
+            },
+            pino.multistream([
                 {
-                    level: process.env.NODE_ENV === "production" ? "info" : "debug",
-                    type: "raw",
-                    stream: bunyanDebugStream.create({
-                        basepath: process.cwd(),
-                        forceColor: true,
-                    }),
+                    level,
+                    stream: pretty({colorize: true}),
                 },
                 {
-                    name: "file",
-                    path: logFilePath,
+                    level,
+                    stream: pino.destination({dest: logFilePath, append: true, sync: false}),
                 },
-            ],
-            serializers: bunyanDebugStream.serializers,
-            level: process.env.NODE_ENV === "production" ? "info" : "debug",
-        });
+            ]),
+        );
     }
 }

@@ -4,4 +4,6 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    target-branch: "update/depedencies"    
+    cooldown:
+      default-days: 7
+    target-branch: "master"

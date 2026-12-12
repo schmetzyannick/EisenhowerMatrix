@@ -1,4 +1,4 @@
-import Sequelize, {Model, Sequelize as SequelizeDatabase} from "sequelize";
+import {DataTypes, Model, Sequelize} from "sequelize";
 import {TaskList} from "./TaskList";
 
 /**
@@ -9,34 +9,34 @@ export class Task extends Model {
      * Creates the task table in the provided Sequelize instance.
      * @param sequelize Sequelize instance to.
      */
-    public static initialize(sequelize: SequelizeDatabase): void {
+    public static initialize(sequelize: Sequelize): void {
         this.init(
             {
                 id: {
-                    type: Sequelize.INTEGER,
+                    type: DataTypes.INTEGER,
                     allowNull: false,
                     autoIncrement: true,
                     primaryKey: true,
                 },
                 name: {
-                    type: Sequelize.STRING,
+                    type: DataTypes.STRING,
                     allowNull: false,
                 },
                 description: {
-                    type: Sequelize.STRING,
+                    type: DataTypes.STRING,
                     allowNull: false,
                 },
                 status: {
-                    type: Sequelize.BOOLEAN,
+                    type: DataTypes.BOOLEAN,
                     allowNull: false,
                 },
                 priorityInList: {
-                    type: Sequelize.INTEGER,
+                    type: DataTypes.INTEGER,
                     allowNull: false,
                     defaultValue: -1,
                 },
                 taskListId: {
-                    type: Sequelize.INTEGER,
+                    type: DataTypes.INTEGER,
                     references: {
                         model: TaskList,
                         key: "id",

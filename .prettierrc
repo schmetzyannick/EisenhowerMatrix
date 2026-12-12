@@ -4,7 +4,5 @@
     "endOfLine": "auto",
     "trailingComma": "all",
     "bracketSpacing": false,
-    "parser": "typescript",
     "printWidth": 120
-  }
-  
+}

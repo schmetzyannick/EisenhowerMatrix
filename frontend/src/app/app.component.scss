@@ -1,4 +1,4 @@
-@import "src/utils/variables";
+@use "../utils/variables" as *;
 
 $cards: now, delegate, own, trash;
 $sides: done, backlog;
@@ -43,6 +43,7 @@ $sides: done, backlog;
     padding: $spacing $spacing 0;
     display: flex;
     flex-direction: column;
+    min-height: 0;
 
     &.matrix {
       color: $cardText;
@@ -86,13 +87,13 @@ $sides: done, backlog;
 
     .taskForm {
       flex-grow: 1;
-      height: 100%;
+      min-height: 0;
       overflow-y: auto;
-      scrollbar-width: thin;
-      margin-right: -$spacing;
+      scrollbar-gutter: stable;
+      margin-right: -0.75rem;
 
       .dropSection {
-        padding-right: $spacing;
+        padding-right: 0.5rem;
         min-height: 100%;
       }
     }

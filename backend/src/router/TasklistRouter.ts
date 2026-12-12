@@ -56,24 +56,10 @@ export class TaskListRouter {
         });
     }
 
-    private static async deleteTaskLists(taskLists: TaskList[]): Promise<void> {
-        for (const list of taskLists) {
-            const tasks = await Task.findAll({
-                where: {
-                    taskListId: list.id,
-                },
-            });
-            for (const task of tasks) {
-                await task.destroy();
-            }
-            await list.destroy();
-        }
-    }
-
     private static async createTaskList(req: express.Request, res: express.Response): Promise<void> {
         if (req.body.listName === undefined || typeof req.body.listName !== "string") {
             res.status(404).send({error: "Please provide a list name!"});
-            throw new Error("Please provide a list name!");
+            return;
         }
         // TODO: multi user comatibility
         const user = await User.findOne({
@@ -88,7 +74,7 @@ export class TaskListRouter {
             });
             if (newList === null) {
                 res.status(500).send({error: `Could not create tasklist ${req.body.listName}`});
-                throw new Error(`Could not create tasklist ${req.body.listName}`);
+                return;
             }
         }
         res.status(200).send();
