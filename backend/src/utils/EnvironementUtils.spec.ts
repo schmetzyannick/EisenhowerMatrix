@@ -72,4 +72,21 @@ describe("EnvironementUtils", () => {
 
         expect(envUtils.getPostgresPassword()).toBe("postgres");
     });
+
+    it("prefers POSTGRES_* environment variables over env.json", () => {
+        vi.stubEnv("POSTGRES_HOST", "db");
+        vi.stubEnv("POSTGRES_PORT", "6543");
+        vi.stubEnv("POSTGRES_DB", "mydb");
+        vi.stubEnv("POSTGRES_USER", "me");
+        vi.stubEnv("POSTGRES_PASSWORD", "plain-secret");
+        vi.spyOn(nconf, "get").mockReturnValue("from-file");
+        const envUtils = EnvironementUtils.getInstance();
+
+        expect(envUtils.getPostgresHost()).toBe("db");
+        expect(envUtils.getPostgresPort()).toBe(6543);
+        expect(envUtils.getPostgresDatabase()).toBe("mydb");
+        expect(envUtils.getPostgresUser()).toBe("me");
+        expect(envUtils.getPostgresPassword()).toBe("plain-secret");
+        vi.unstubAllEnvs();
+    });
 });

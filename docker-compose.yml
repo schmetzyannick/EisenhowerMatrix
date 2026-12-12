@@ -5,24 +5,31 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-postgres}
-    ports:
-      - "4200:4200"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-postgres}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  # Distroless app image. Shares the postgres network namespace because the
-  # backend only reads its DB host from env.json (default: localhost:5432).
-  app:
+  # Distroless app image (service is not named 'app': Chromium force-HTTPS for the .app TLD), hardened: read-only root fs, no file logging.
+  web:
     build:
       context: .
       dockerfile: Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
-    network_mode: "service:postgres"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      LOG_TO_FILE: "false"
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:${APP_PORT:-4200}:4200"
     healthcheck:
       test:
         - CMD
@@ -35,17 +42,16 @@ services:
       start_period: 10s
 
   # Run with: docker compose --profile test run --rm test [command]
-  # Defaults to smoke tests against the running distroless `app` container.
+  # Defaults to smoke tests against the running distroless `web` container.
   test:
     profiles: ["test"]
     build:
       context: .
       dockerfile: Dockerfile.test
     depends_on:
-      app:
+      web:
         condition: service_healthy
-    network_mode: "service:postgres"
     environment:
       CI: "true"
-      SMOKE_BASE_URL: http://localhost:4200
+      SMOKE_BASE_URL: http://web:4200
     command: ["npm", "run", "smoke:test"]

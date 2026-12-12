@@ -1,12 +1,15 @@
 # Playwright image tag must match @playwright/test in package-lock.json
 FROM mcr.microsoft.com/playwright:v1.65.2-noble
 
+# Run as the unprivileged user shipped with the image
+RUN mkdir /app && chown pwuser:pwuser /app
+USER pwuser
 WORKDIR /app
 
-COPY package.json package-lock.json .npmrc ./
+COPY --chown=pwuser:pwuser package.json package-lock.json .npmrc ./
 RUN npm ci --ignore-scripts
 
-COPY . .
+COPY --chown=pwuser:pwuser . .
 
 ENV CI=true
 
