@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.angular
+.DS_Store
+logs
+test-results
+playwright-report
+coverage
+backend/env.json
+install/*.exe
+install/*.msi

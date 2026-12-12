@@ -17,3 +17,14 @@ npm run smoke:test:headed
 ## Covered Specs
 - `api.smoke.spec.ts` — Serves Angular app (`GET /`) and exercises full task CRUD + move + error handling against `/api/tasklist` and `/api/task`.
 - `matrix-cards.smoke.spec.ts` — Tests interactive card creation, text editing, CDK drag-and-drop across quadrants (`Backlog` -> `Now`), checkbox completion (`Now` -> `Done` -> `Backlog`), reload persistence, and card deletion.
+
+## Run in Docker (cloud agents / CI-like)
+```bash
+# Full stack (postgres + distroless web + Playwright), rebuilds images from the current sources
+docker compose --profile test up --build --abort-on-container-exit --exit-code-from test
+docker compose --profile test down
+
+# Unit tests + lint only (no database / web container needed)
+docker compose --profile test run --rm --build --no-deps test sh -c "npm test && npm run lint"
+```
+Code is copied into the images at build time, so use `--build` (or `docker compose --profile test build`) after changing sources; `run --build test` alone does not rebuild the `web` dependency.

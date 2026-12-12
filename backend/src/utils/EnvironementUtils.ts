@@ -23,10 +23,11 @@ export class EnvironementUtils {
     }
 
     /**
-     * Get postgres host.
+     * Get postgres host. Environment variables (POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER,
+     * POSTGRES_PASSWORD) take precedence over env.json.
      */
     public getPostgresHost(): string {
-        const host = nconf.get("postgresHost") || "localhost";
+        const host = process.env.POSTGRES_HOST || nconf.get("postgresHost") || "localhost";
         Logger.getLogger().info({host}, "Postgres host");
         return host;
     }
@@ -35,7 +36,7 @@ export class EnvironementUtils {
      * Get postgres port.
      */
     public getPostgresPort(): number {
-        const port = nconf.get("postgresPort") || 5432;
+        const port = Number(process.env.POSTGRES_PORT) || nconf.get("postgresPort") || 5432;
         Logger.getLogger().info({port}, "Postgres port");
         return port;
     }
@@ -44,7 +45,7 @@ export class EnvironementUtils {
      * Get postgres database.
      */
     public getPostgresDatabase(): string {
-        const database = nconf.get("postgresDatabase") || "postgres";
+        const database = process.env.POSTGRES_DB || nconf.get("postgresDatabase") || "postgres";
         Logger.getLogger().info({database}, "Postgres database");
         return database;
     }
@@ -53,7 +54,7 @@ export class EnvironementUtils {
      * Get postgres user.
      */
     public getPostgresUser(): string {
-        const user = nconf.get("postgresUser") || "postgres";
+        const user = process.env.POSTGRES_USER || nconf.get("postgresUser") || "postgres";
         Logger.getLogger().info({user}, "Postgres user");
         return user;
     }
@@ -62,6 +63,10 @@ export class EnvironementUtils {
      * Get postgres password.
      */
     public getPostgresPassword(): string {
+        // POSTGRES_PASSWORD (plain text) takes precedence over the base64 encoded env.json value.
+        if (process.env.POSTGRES_PASSWORD) {
+            return process.env.POSTGRES_PASSWORD;
+        }
         const password = nconf.get("postgresPassword") || "postgres";
         if (password === "postgres") {
             return password;

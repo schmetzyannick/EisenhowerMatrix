@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Distroless app image (service is not named 'app': Chromium force-HTTPS for the .app TLD), hardened: read-only root fs, no file logging.
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      LOG_TO_FILE: "false"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:${APP_PORT:-4200}:4200"
+    healthcheck:
+      test:
+        - CMD
+        - /nodejs/bin/node
+        - -e
+        - "fetch('http://localhost:4200/api/tasklist').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  # Run with: docker compose --profile test run --rm test [command]
+  # Defaults to smoke tests against the running distroless `web` container.
+  test:
+    profiles: ["test"]
+    init: true
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      CI: "true"
+      SMOKE_BASE_URL: http://web:4200
+    command: ["npm", "run", "smoke:test"]

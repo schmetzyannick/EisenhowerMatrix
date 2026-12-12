@@ -8,6 +8,9 @@ describe("EnvironementUtils", () => {
     let mockLoggerInfo: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
+        for (const key of ["HOST", "PORT", "DB", "USER", "PASSWORD"]) {
+            vi.stubEnv(`POSTGRES_${key}`, "");
+        }
         (EnvironementUtils as unknown as {instance: EnvironementUtils | undefined}).instance = undefined;
         mockLoggerInfo = vi.fn();
         vi.spyOn(Logger, "getLogger").mockReturnValue({
@@ -19,6 +22,7 @@ describe("EnvironementUtils", () => {
     afterEach(() => {
         (EnvironementUtils as unknown as {instance: EnvironementUtils | undefined}).instance = undefined;
         vi.restoreAllMocks();
+        vi.unstubAllEnvs();
     });
 
     it("returns a singleton instance and loads env.json once", () => {
@@ -71,5 +75,21 @@ describe("EnvironementUtils", () => {
         const envUtils = EnvironementUtils.getInstance();
 
         expect(envUtils.getPostgresPassword()).toBe("postgres");
+    });
+
+    it("prefers POSTGRES_* environment variables over env.json", () => {
+        vi.stubEnv("POSTGRES_HOST", "db");
+        vi.stubEnv("POSTGRES_PORT", "6543");
+        vi.stubEnv("POSTGRES_DB", "mydb");
+        vi.stubEnv("POSTGRES_USER", "me");
+        vi.stubEnv("POSTGRES_PASSWORD", "plain-secret");
+        vi.spyOn(nconf, "get").mockReturnValue("from-file");
+        const envUtils = EnvironementUtils.getInstance();
+
+        expect(envUtils.getPostgresHost()).toBe("db");
+        expect(envUtils.getPostgresPort()).toBe(6543);
+        expect(envUtils.getPostgresDatabase()).toBe("mydb");
+        expect(envUtils.getPostgresUser()).toBe("me");
+        expect(envUtils.getPostgresPassword()).toBe("plain-secret");
     });
 });

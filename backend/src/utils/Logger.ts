@@ -27,27 +27,17 @@ export class Logger {
      * @param name Service name used for the log file and logger metadata.
      */
     protected constructor(name: string) {
-        const logsDir = path.join(process.cwd(), "logs");
-        const logFilePath = path.join(logsDir, name + ".log");
-        if (!fs.existsSync(logsDir)) {
-            fs.mkdirSync(logsDir, {recursive: true});
-        }
         const level = process.env.NODE_ENV === "production" ? "info" : "debug";
-        this.pinoLogger = pino(
-            {
-                name,
-                level,
-            },
-            pino.multistream([
-                {
-                    level,
-                    stream: pretty({colorize: true}),
-                },
-                {
-                    level,
-                    stream: pino.destination({dest: logFilePath, append: true, sync: false}),
-                },
-            ]),
-        );
+        const streams: pino.StreamEntry[] = [{level, stream: pretty({colorize: true})}];
+        // File logging can be disabled (LOG_TO_FILE=false), e.g. for read-only container filesystems.
+        if (process.env.LOG_TO_FILE !== "false") {
+            const logsDir = path.join(process.cwd(), "logs");
+            const logFilePath = path.join(logsDir, name + ".log");
+            if (!fs.existsSync(logsDir)) {
+                fs.mkdirSync(logsDir, {recursive: true});
+            }
+            streams.push({level, stream: pino.destination({dest: logFilePath, append: true, sync: false})});
+        }
+        this.pinoLogger = pino({name, level}, pino.multistream(streams));
     }
 }
