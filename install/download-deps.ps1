@@ -1,5 +1,7 @@
 param(
-    [string]$NodeVersion = "26.13.1"
+    [string]$NodeVersion = "26.13.1",
+    [string]$PostgresVersion = "18.7-4",
+    [string]$PostgresSha256 = "876970DC052A2D519510D746AD71F48950257F9311EE7884B85B5002E890B714"
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,14 +30,41 @@ if ($actualHash -ne $expectedHash) {
 }
 Write-Host "Verified $nodeMsiName (SHA-256: $actualHash)"
 
-$pgExePath = Join-Path $installDir "postgresql-18-windows-x64.exe"
+$pgExeName = "postgresql-18-windows-x64.exe"
+$pgExePath = Join-Path $installDir $pgExeName
+$pgDownloadUrl = "https://get.enterprisedb.com/postgresql/postgresql-$PostgresVersion-windows-x64.exe"
+
 if (!(Test-Path $pgExePath)) {
-    Write-Host "PostgreSQL 18 installer not found at $pgExePath."
-    Write-Host "Download the official Windows x86-64 installer from https://www.enterprisedb.com/downloads/postgres-postgresql-downloads"
-    Write-Host "and save it as $pgExePath (or install via 'winget install PostgreSQL.PostgreSQL.18')."
+    Write-Host "Downloading $pgExeName (PostgreSQL $PostgresVersion) from $pgDownloadUrl..."
+    Invoke-WebRequest -Uri $pgDownloadUrl -OutFile $pgExePath -UseBasicParsing
 }
 
-if (!(Get-Command iscc -ErrorAction SilentlyContinue)) {
-    Write-Host "Inno Setup 6 compiler (iscc.exe) not found in PATH."
+if ($PostgresSha256) {
+    $expectedPgHash = $PostgresSha256.Trim().ToUpperInvariant()
+    $actualPgHash = (Get-FileHash -Path $pgExePath -Algorithm SHA256).Hash.ToUpperInvariant()
+    if ($actualPgHash -ne $expectedPgHash) {
+        Remove-Item -Force $pgExePath
+        throw "Checksum mismatch for ${pgExeName}: expected $expectedPgHash, got $actualPgHash"
+    }
+    Write-Host "Verified $pgExeName (SHA-256: $actualPgHash)"
+} else {
+    Write-Host "Found $pgExeName (SHA-256 verification skipped)"
+}
+
+$isccCmd = Get-Command iscc -ErrorAction SilentlyContinue
+$isccPath = if ($isccCmd) {
+    $isccCmd.Source
+} else {
+    @(
+        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+        "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+}
+
+if ($isccPath) {
+    Write-Host "Found Inno Setup 6 compiler: $isccPath"
+} else {
+    Write-Host "Inno Setup 6 compiler (ISCC.exe) not found in PATH or standard install directories."
     Write-Host "Install via: winget install JRSoftware.InnoSetup"
 }
