@@ -65,7 +65,7 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/nconf": "^0.10.7",
