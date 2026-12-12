@@ -8,7 +8,7 @@ export default defineConfig({
     retries: 0,
     reporter: process.env.CI ? [["list"], ["html", {open: "never"}]] : [["list"]],
     use: {
-        baseURL: "http://localhost:4200",
+        baseURL: process.env.SMOKE_BASE_URL ?? "http://localhost:4200",
         channel: process.env.CI ? undefined : "msedge",
         viewport: {width: 1440, height: 900},
         launchOptions: {
@@ -17,10 +17,12 @@ export default defineConfig({
         screenshot: "only-on-failure",
         trace: "retain-on-failure",
     },
-    webServer: {
-        command: "node ../dist/backend/index.js",
-        url: "http://localhost:4200/api/tasklist",
-        reuseExistingServer: !process.env.CI,
-        timeout: 30_000,
-    },
+    webServer: process.env.SMOKE_BASE_URL
+        ? undefined
+        : {
+              command: "node ../dist/backend/index.js",
+              url: "http://localhost:4200/api/tasklist",
+              reuseExistingServer: !process.env.CI,
+              timeout: 30_000,
+          },
 });

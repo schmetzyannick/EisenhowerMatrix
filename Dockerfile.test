@@ -1,0 +1,13 @@
+# Playwright image tag must match @playwright/test in package-lock.json
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
+
+WORKDIR /app
+
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --ignore-scripts
+
+COPY . .
+
+ENV CI=true
+
+CMD ["npm", "test"]
