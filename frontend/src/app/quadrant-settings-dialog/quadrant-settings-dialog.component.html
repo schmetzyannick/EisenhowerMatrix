@@ -1,0 +1,127 @@
+<h2 mat-dialog-title>Quadrant Settings</h2>
+
+<form (ngSubmit)="save()">
+  <mat-dialog-content class="settingsContent">
+    <p class="dialogSubtitle">
+      Customize quadrant display titles, slot order, and visibility. Tasks in hidden quadrants stay saved.
+    </p>
+
+    <div *ngIf="saveError" class="saveError" role="alert">
+      {{ saveError }}
+    </div>
+
+    <div
+      class="quadrantList"
+      cdkDropList
+      [cdkDropListData]="quadrants"
+      (cdkDropListDropped)="dropQuadrant($event)"
+    >
+      <div
+        *ngFor="let item of quadrants; let index = index; trackBy: trackByQuadrantName"
+        class="quadrantRow"
+        [attr.data-quadrant-row]="item.name"
+        cdkDrag
+      >
+        <div class="reorderControls">
+          <mat-icon class="dragHandle" cdkDragHandle aria-hidden="true">drag_indicator</mat-icon>
+          <button
+            type="button"
+            mat-icon-button
+            [disabled]="index === 0 || isSaving"
+            [attr.aria-label]="'Move ' + item.name + ' up'"
+            (click)="moveUp(index)"
+          >
+            <mat-icon>arrow_upward</mat-icon>
+          </button>
+          <button
+            type="button"
+            mat-icon-button
+            [disabled]="index === quadrants.length - 1 || isSaving"
+            [attr.aria-label]="'Move ' + item.name + ' down'"
+            (click)="moveDown(index)"
+          >
+            <mat-icon>arrow_downward</mat-icon>
+          </button>
+        </div>
+
+        <div class="titleFieldGroup">
+          <div class="fieldHeader">
+            <label class="fieldLabel" [attr.for]="'quadrant-title-' + item.name">
+              Slot {{ index + 1 }} Title
+            </label>
+            <span class="defaultHint" [id]="'quadrant-hint-' + item.name">
+              Default: {{ item.name }}
+            </span>
+          </div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="titleFormField">
+            <input
+              matInput
+              type="text"
+              required
+              [id]="'quadrant-title-' + item.name"
+              [name]="'quadrant-title-' + item.name"
+              [attr.maxlength]="maxTitleLength"
+              [disabled]="isSaving"
+              [attr.aria-invalid]="getTitleError(item) !== null ? 'true' : 'false'"
+              [attr.aria-describedby]="getDescribedBy(item)"
+              [(ngModel)]="item.displayTitle"
+            />
+          </mat-form-field>
+          <div
+            *ngIf="getTitleError(item) as errorMsg"
+            [id]="'quadrant-error-' + item.name"
+            class="fieldError"
+            role="alert"
+          >
+            {{ errorMsg }}
+          </div>
+        </div>
+
+        <div class="visibilityGroup">
+          <mat-slide-toggle
+            [id]="'quadrant-visible-' + item.name"
+            [checked]="item.visible"
+            [disabled]="isLastVisible(item) || isSaving"
+            [attr.aria-label]="'Show ' + item.name + ' quadrant'"
+            (change)="setVisibility(index, $event.checked)"
+          >
+            Visible
+          </mat-slide-toggle>
+          <span *ngIf="isLastVisible(item)" class="minVisibleHint">
+            At least 1 quadrant must remain visible
+          </span>
+        </div>
+      </div>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialogActions">
+    <button
+      id="resetQuadrantsBtn"
+      type="button"
+      mat-button
+      class="resetBtn"
+      [disabled]="isSaving"
+      (click)="resetToDefaults()"
+    >
+      Reset to Defaults
+    </button>
+    <button
+      id="cancelQuadrantsBtn"
+      type="button"
+      mat-button
+      [disabled]="isSaving"
+      (click)="cancel()"
+    >
+      Cancel
+    </button>
+    <button
+      id="saveQuadrantsBtn"
+      type="submit"
+      mat-flat-button
+      [disabled]="!isValid || isSaving"
+    >
+      Save
+    </button>
+  </mat-dialog-actions>
+</form>

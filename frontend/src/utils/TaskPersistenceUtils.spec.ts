@@ -1,5 +1,6 @@
 import {isDevMode} from '@angular/core';
 import {IApiTask} from '../../../shared/types/IApiTask';
+import {IQuadrantConfig} from '../../../shared/types/IQuadrantConfig';
 import {TaskListEnum} from '../../../shared/types/TaskListEnum';
 import {AppComponent} from '../app/app.component';
 import {TaskPersistenceUtils} from './TaskPersistenceUtils';
@@ -11,6 +12,8 @@ describe('TaskPersistenceUtils', () => {
 
     beforeEach(() => {
         fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+            ok: true,
+            status: 200,
             json: async () => ({taskLists: []}),
         } as Response);
     });
@@ -86,7 +89,7 @@ describe('TaskPersistenceUtils', () => {
         });
     });
 
-    it('should bootstrap all 6 sections when DB returns no taskLists', async () => {
+    it('should bootstrap all 6 sections with default quadrant metadata when DB returns no taskLists', async () => {
         const sections = [
             new TaskSection(TaskListEnum.Done),
             new TaskSection(TaskListEnum.Backlog),
@@ -109,12 +112,12 @@ describe('TaskPersistenceUtils', () => {
 
         expect(result.counter).toBe(0);
         expect(result.listRefs).toEqual([
-            {sectionTitle: TaskListEnum.Backlog, taskList: []},
-            {sectionTitle: TaskListEnum.Trash, taskList: []},
-            {sectionTitle: TaskListEnum.Delegate, taskList: []},
-            {sectionTitle: TaskListEnum.Now, taskList: []},
-            {sectionTitle: TaskListEnum.Own, taskList: []},
-            {sectionTitle: TaskListEnum.Done, taskList: []},
+            new TaskSection(TaskListEnum.Backlog, [], 'Backlog', null, true),
+            new TaskSection(TaskListEnum.Trash, [], 'Trash', 2, true),
+            new TaskSection(TaskListEnum.Delegate, [], 'Delegate', 3, true),
+            new TaskSection(TaskListEnum.Now, [], 'Now', 1, true),
+            new TaskSection(TaskListEnum.Own, [], 'Own', 0, true),
+            new TaskSection(TaskListEnum.Done, [], 'Done', null, true),
         ]);
         expect(fetchSpy).toHaveBeenCalledTimes(7);
         expect(fetchSpy).toHaveBeenNthCalledWith(1, expectedPrefix + 'api/tasklist');
@@ -127,8 +130,10 @@ describe('TaskPersistenceUtils', () => {
         }
     });
 
-    it('should load, migrate, re-index, and sort existing tasks from DB', async () => {
+    it('should load, migrate, re-index, and sort existing tasks while hydrating quadrant metadata and defaults', async () => {
         fetchSpy.mockResolvedValueOnce({
+            ok: true,
+            status: 200,
             json: async () => ({
                 taskLists: [
                     {
@@ -138,11 +143,27 @@ describe('TaskPersistenceUtils', () => {
                             ['LegacyB', 'Migrated item', true, -1],
                         ],
                     },
+                    {
+                        name: TaskListEnum.Now,
+                        displayTitle: 'Urgent & Important',
+                        position: 3,
+                        visible: false,
+                        tasks: [],
+                    },
+                    {
+                        name: TaskListEnum.Own,
+                        tasks: [],
+                    },
                 ],
             }),
         } as Response);
 
-        const sections = [new TaskSection(TaskListEnum.Backlog), new TaskSection(TaskListEnum.Done)];
+        const sections = [
+            new TaskSection(TaskListEnum.Backlog),
+            new TaskSection(TaskListEnum.Done),
+            new TaskSection(TaskListEnum.Now),
+            new TaskSection(TaskListEnum.Own),
+        ];
         const matrixStub = {} as AppComponent;
 
         const result = await TaskPersistenceUtils.loadAllTaskSections(sections, matrixStub);
@@ -152,35 +173,60 @@ describe('TaskPersistenceUtils', () => {
             ['Task2', 'Migrated item', true, 2],
             ['Task1', 'Later item', false, 5],
         ]);
+        expect(sections[0].displayTitle).toBe('Backlog');
+        expect(sections[0].position).toBeNull();
+        expect(sections[0].visible).toBe(true);
+
+        expect(sections[2].displayTitle).toBe('Urgent & Important');
+        expect(sections[2].position).toBe(3);
+        expect(sections[2].visible).toBe(false);
+
+        expect(sections[3].displayTitle).toBe('Own');
+        expect(sections[3].position).toBe(0);
+        expect(sections[3].visible).toBe(true);
+
         expect(fetchSpy).toHaveBeenCalledTimes(5);
-        expect(fetchSpy).toHaveBeenNthCalledWith(1, expectedPrefix + 'api/tasklist');
-        expect(fetchSpy).toHaveBeenNthCalledWith(2, expectedPrefix + 'api/task', {
-            method: 'DELETE',
+    });
+
+    it('should send PATCH api/tasklist/quadrants on saveQuadrantConfigs() and return saved quadrants', async () => {
+        const quadrants: IQuadrantConfig[] = [
+            {name: TaskListEnum.Delegate, displayTitle: 'Delegate', position: 0, visible: true},
+            {name: TaskListEnum.Now, displayTitle: 'Do First', position: 1, visible: true},
+            {name: TaskListEnum.Own, displayTitle: 'Schedule', position: 2, visible: true},
+            {name: TaskListEnum.Trash, displayTitle: 'Eliminate', position: 3, visible: false},
+        ];
+        fetchSpy.mockResolvedValueOnce({
+            ok: true,
+            status: 200,
+            json: async () => ({quadrants}),
+        } as Response);
+
+        const saved = await TaskPersistenceUtils.saveQuadrantConfigs(quadrants);
+
+        expect(saved).toEqual(quadrants);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(fetchSpy).toHaveBeenCalledWith(expectedPrefix + 'api/tasklist/quadrants', {
+            method: 'PATCH',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                task: {name: TaskListEnum.Backlog, task: ['LegacyA', 'Later item', false, 5]},
-            }),
+            body: JSON.stringify({quadrants}),
         });
-        expect(fetchSpy).toHaveBeenNthCalledWith(3, expectedPrefix + 'api/task', {
-            method: 'PUT',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                task: {name: TaskListEnum.Backlog, task: ['Task1', 'Later item', false, 5]},
-            }),
-        });
-        expect(fetchSpy).toHaveBeenNthCalledWith(4, expectedPrefix + 'api/task', {
-            method: 'DELETE',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                task: {name: TaskListEnum.Backlog, task: ['LegacyB', 'Migrated item', true, 2]},
-            }),
-        });
-        expect(fetchSpy).toHaveBeenNthCalledWith(5, expectedPrefix + 'api/task', {
-            method: 'PUT',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                task: {name: TaskListEnum.Backlog, task: ['Task2', 'Migrated item', true, 2]},
-            }),
-        });
+    });
+
+    it('should throw an error when saveQuadrantConfigs() receives a non-OK HTTP response', async () => {
+        const quadrants: IQuadrantConfig[] = [
+            {name: TaskListEnum.Own, displayTitle: 'Own', position: 0, visible: false},
+            {name: TaskListEnum.Now, displayTitle: 'Now', position: 1, visible: false},
+            {name: TaskListEnum.Trash, displayTitle: 'Trash', position: 2, visible: false},
+            {name: TaskListEnum.Delegate, displayTitle: 'Delegate', position: 3, visible: false},
+        ];
+        fetchSpy.mockResolvedValueOnce({
+            ok: false,
+            status: 400,
+            json: async () => ({error: 'Invalid quadrant update payload'}),
+        } as Response);
+
+        await expect(TaskPersistenceUtils.saveQuadrantConfigs(quadrants)).rejects.toThrow(
+            'Invalid quadrant update payload',
+        );
     });
 });

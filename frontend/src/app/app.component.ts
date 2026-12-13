@@ -1,13 +1,19 @@
-import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, Component} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {CdkDragDrop, DragDropModule, moveItemInArray} from '@angular/cdk/drag-drop';
+import {CommonModule} from '@angular/common';
+import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
+import {MatDialog, MatDialogModule} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
-import {TaskSection} from '../utils/TaskSection';
-import {TaskPersistenceUtils} from '../utils/TaskPersistenceUtils';
+import {DEFAULT_QUADRANT_POSITIONS, IQuadrantConfig, MATRIX_QUADRANTS} from '../../../shared/types/IQuadrantConfig';
 import {TaskListEnum} from '../../../shared/types/TaskListEnum';
 import {Logger} from '../utils/Logger';
+import {TaskPersistenceUtils} from '../utils/TaskPersistenceUtils';
+import {TaskSection} from '../utils/TaskSection';
+import {
+    IQuadrantSettingsDialogData,
+    QuadrantSettingsDialogComponent,
+} from './quadrant-settings-dialog/quadrant-settings-dialog.component';
 import {TaskComponent} from './task/task.component';
 
 /**
@@ -15,7 +21,15 @@ import {TaskComponent} from './task/task.component';
  */
 @Component({
     selector: 'app-root',
-    imports: [CommonModule, FormsModule, DragDropModule, MatButtonModule, MatIconModule, TaskComponent],
+    imports: [
+        CommonModule,
+        FormsModule,
+        DragDropModule,
+        MatButtonModule,
+        MatDialogModule,
+        MatIconModule,
+        TaskComponent,
+    ],
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -30,7 +44,7 @@ export class AppComponent {
      */
     public backLogSection: TaskSection;
     /**
-     * The new task section.
+     * The now task section.
      */
     public nowSection: TaskSection;
     /**
@@ -55,6 +69,8 @@ export class AppComponent {
      */
     public listRefs: TaskSection[];
 
+    private readonly dialog = inject(MatDialog);
+
     constructor() {
         this.listRefs = [];
         this.doneSection = new TaskSection(TaskListEnum.Done);
@@ -73,6 +89,63 @@ export class AppComponent {
     }
 
     /**
+     * Returns all visible matrix quadrant sections sorted by slot position (0..3).
+     * @returns Ordered array of visible matrix sections.
+     */
+    public get visibleMatrixSections(): TaskSection[] {
+        return this.listRefs
+            .filter((section) => MATRIX_QUADRANTS.includes(section.sectionTitle) && section.visible)
+            .sort((a, b) => {
+                const posA = a.position ?? DEFAULT_QUADRANT_POSITIONS[a.sectionTitle] ?? 0;
+                const posB = b.position ?? DEFAULT_QUADRANT_POSITIONS[b.sectionTitle] ?? 0;
+                return posA - posB;
+            });
+    }
+
+    /**
+     * Opens the Quadrant Settings dialog and applies saved customizations to the board.
+     */
+    public openSettingsDialog(): void {
+        const quadrants: IQuadrantConfig[] = this.listRefs
+            .filter((section) => MATRIX_QUADRANTS.includes(section.sectionTitle))
+            .map((section) => ({
+                name: section.sectionTitle,
+                displayTitle: section.displayTitle,
+                position: section.position ?? DEFAULT_QUADRANT_POSITIONS[section.sectionTitle] ?? 0,
+                visible: section.visible,
+            }))
+            .sort((a, b) => a.position - b.position);
+        const data: IQuadrantSettingsDialogData = {
+            quadrants,
+            onSave: async (updated) => await TaskPersistenceUtils.saveQuadrantConfigs(updated),
+        };
+        const dialogRef = this.dialog.open<
+            QuadrantSettingsDialogComponent,
+            IQuadrantSettingsDialogData,
+            IQuadrantConfig[] | undefined
+        >(QuadrantSettingsDialogComponent, {
+            width: '560px',
+            maxWidth: '95vw',
+            data,
+        });
+        dialogRef.afterClosed().subscribe((saved) => {
+            if (saved !== undefined) {
+                this.applyQuadrantConfigs(saved);
+            }
+        });
+    }
+
+    /**
+     * TrackBy identity function for dynamic matrix quadrant sections.
+     * @param _index Loop index.
+     * @param section Matrix task section.
+     * @returns Canonical TaskListEnum key.
+     */
+    public trackBySectionTitle(_index: number, section: TaskSection): TaskListEnum {
+        return section.sectionTitle;
+    }
+
+    /**
      * Adds a task.
      * @param listName Section to add the task to.
      */
@@ -85,10 +158,10 @@ export class AppComponent {
                 false,
                 section.taskList.length,
             ];
-            section?.taskList.push(taskToAdd);
+            section.taskList.push(taskToAdd);
             this.taskCounter++;
             TaskPersistenceUtils.addTask({
-                name: section.sectionTitle as TaskListEnum,
+                name: section.sectionTitle,
                 task: taskToAdd,
             }).catch((err) => {
                 Logger.error(err);
@@ -105,7 +178,7 @@ export class AppComponent {
         const ident = params[1];
         const section = this.listRefs.find((taskSection) => taskSection.sectionTitle === listName);
         if (section !== undefined) {
-            section?.taskList.splice(
+            section.taskList.splice(
                 section.taskList.findIndex((task) => task[0] === ident),
                 1,
             );
@@ -140,42 +213,45 @@ export class AppComponent {
     }
 
     /**
-     * Handels the drop event of a task in a section.
+     * Handles the drop event of a task in a section using canonical TaskListEnum keys.
      * @param event The angular drop event.
      */
     public drop(event: CdkDragDrop<[string, string, boolean, number][]>): void {
-        const dropContainer = document.getElementById(event.container.id);
-        const container = dropContainer?.parentNode?.parentNode as HTMLDivElement;
-        const titleContainer = container.firstChild;
-        const title = (titleContainer?.firstChild as HTMLParagraphElement).textContent || '';
-        const itemToMove = JSON.parse(JSON.stringify(event.previousContainer.data[event.previousIndex]));
-        const section = this.listRefs.find((taskSection) => taskSection.sectionTitle === title);
+        const targetSection = this.resolveDropSection(event.container.data, event.container.id);
+        if (targetSection === undefined) {
+            return;
+        }
+        const itemToMove = JSON.parse(JSON.stringify(event.previousContainer.data[event.previousIndex])) as [
+            string,
+            string,
+            boolean,
+            number,
+        ];
         if (event.previousContainer === event.container) {
             moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
-            this.updatePositions(event, title, title).catch((err) => {
+            this.updatePositions(event, targetSection.sectionTitle, targetSection.sectionTitle).catch((err) => {
                 Logger.error(err);
             });
             return;
-        } else if (section !== undefined) {
-            event.previousContainer.data.splice(event.previousIndex, 1);
-            section.taskList.splice(event.currentIndex, 0, itemToMove);
-            const dragContainer = document.getElementById(event.previousContainer.id);
-            const wrapperDragContainer = dragContainer?.parentNode?.parentNode as HTMLDivElement;
-            const titleContainerDrag = wrapperDragContainer.firstChild;
-            const titleDragContainer = (titleContainerDrag?.firstChild as HTMLParagraphElement).textContent || '';
-            TaskPersistenceUtils.moveTask(titleDragContainer, {
-                name: section.sectionTitle,
-                task: itemToMove,
-            })
-                .then(() => {
-                    this.updatePositions(event, title, titleDragContainer).catch((err) => {
-                        Logger.error(err);
-                    });
-                })
-                .catch((err) => {
+        }
+        const sourceSection = this.resolveDropSection(event.previousContainer.data, event.previousContainer.id);
+        if (sourceSection === undefined) {
+            return;
+        }
+        event.previousContainer.data.splice(event.previousIndex, 1);
+        targetSection.taskList.splice(event.currentIndex, 0, itemToMove);
+        TaskPersistenceUtils.moveTask(sourceSection.sectionTitle, {
+            name: targetSection.sectionTitle,
+            task: itemToMove,
+        })
+            .then(() => {
+                this.updatePositions(event, targetSection.sectionTitle, sourceSection.sectionTitle).catch((err) => {
                     Logger.error(err);
                 });
-        }
+            })
+            .catch((err) => {
+                Logger.error(err);
+            });
     }
 
     /**
@@ -218,10 +294,31 @@ export class AppComponent {
         }
     }
 
+    private applyQuadrantConfigs(configs: IQuadrantConfig[]): void {
+        for (const config of configs) {
+            const section = this.listRefs.find((item) => item.sectionTitle === config.name);
+            if (section !== undefined) {
+                section.displayTitle = config.displayTitle;
+                section.position = config.position;
+                section.visible = config.visible;
+            }
+        }
+    }
+
+    private resolveDropSection(data: [string, string, boolean, number][], elementId: string): TaskSection | undefined {
+        const byData = this.listRefs.find((section) => section.taskList === data);
+        if (byData !== undefined) {
+            return byData;
+        }
+        const listName = document.getElementById(elementId)?.getAttribute('data-list-name');
+        return this.listRefs.find((section) => section.sectionTitle === listName);
+    }
+
     private loadAllTasks(): void {
         TaskPersistenceUtils.loadAllTaskSections(this.listRefs, this)
             .then((res) => {
                 this.listRefs = res.listRefs;
+                this.syncSectionRefs(res.listRefs);
                 this.taskCounter = res.counter;
             })
             .catch((err) => {
@@ -229,17 +326,27 @@ export class AppComponent {
             });
     }
 
+    private syncSectionRefs(sections: TaskSection[]): void {
+        const byTitle = new Map(sections.map((section) => [section.sectionTitle, section]));
+        this.doneSection = byTitle.get(TaskListEnum.Done) ?? this.doneSection;
+        this.backLogSection = byTitle.get(TaskListEnum.Backlog) ?? this.backLogSection;
+        this.nowSection = byTitle.get(TaskListEnum.Now) ?? this.nowSection;
+        this.ownSection = byTitle.get(TaskListEnum.Own) ?? this.ownSection;
+        this.delegateSection = byTitle.get(TaskListEnum.Delegate) ?? this.delegateSection;
+        this.trashSection = byTitle.get(TaskListEnum.Trash) ?? this.trashSection;
+    }
+
     private async updatePositions(
         event: CdkDragDrop<[string, string, boolean, number][]>,
-        containerName: string,
-        oldContainerName: string,
+        containerName: TaskListEnum,
+        oldContainerName: TaskListEnum,
     ): Promise<void> {
         event.container.data.forEach((task, index) => {
             task[3] = index;
         });
         for (const task of event.container.data) {
             await TaskPersistenceUtils.updateTask({
-                name: containerName as TaskListEnum,
+                name: containerName,
                 task: task,
             });
         }
@@ -249,7 +356,7 @@ export class AppComponent {
             });
             for (const task of event.previousContainer.data) {
                 await TaskPersistenceUtils.updateTask({
-                    name: oldContainerName as TaskListEnum,
+                    name: oldContainerName,
                     task: task,
                 });
             }

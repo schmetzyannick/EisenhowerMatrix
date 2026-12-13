@@ -15,8 +15,8 @@ npm run smoke:test:headed
 ```
 
 ## Covered Specs
-- `api.smoke.spec.ts` — Serves Angular app (`GET /`) and exercises full task CRUD + move + error handling against `/api/tasklist` and `/api/task`.
-- `matrix-cards.smoke.spec.ts` — Tests interactive card creation, text editing, CDK drag-and-drop across quadrants (`Backlog` -> `Now`), checkbox completion (`Now` -> `Done` -> `Backlog`), reload persistence, and card deletion.
+- `api.smoke.spec.ts` — Serves Angular app (`GET /`), exercises full task CRUD + move + error handling against `/api/tasklist` and `/api/task`, and tests quadrant configuration persistence/validation via `PATCH /api/tasklist/quadrants`.
+- `matrix-cards.smoke.spec.ts` — Tests interactive card creation, text editing, CDK drag-and-drop across quadrants (`Backlog` -> `Now`), checkbox completion (`Now` -> `Done` -> `Backlog`), reload persistence, card deletion, and quadrant customization (titles, order, visibility, reset, cancel, and task operations after rename/reorder).
 
 ## Run in Docker (cloud agents / CI-like)
 ```bash

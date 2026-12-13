@@ -1,6 +1,5 @@
 @use "../utils/variables" as *;
 
-$cards: now, delegate, own, trash;
 $sides: done, backlog;
 
 #appContainer {
@@ -12,31 +11,63 @@ $sides: done, backlog;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
   grid-template-areas:
-    "backlog own now done"
-    "backlog trash delegate done";
-  grid-gap: $spacing;
+    "backlog matrix matrix done"
+    "backlog matrix matrix done";
+  gap: $spacing;
 
   @media (max-width: 1200px) {
     height: 200%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(4, minmax(0, 1fr));
     grid-template-areas:
-      "own now"
-      "trash delegate"
+      "matrix matrix"
+      "matrix matrix"
       "backlog backlog"
       "done done";
   }
 
   @media (max-width: 800px) {
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    grid-template-rows: repeat(6, minmax(0, 1fr));
+    height: auto;
+    min-height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(16rem, 1fr) minmax(16rem, 1fr);
     grid-template-areas:
-      "now"
-      "own"
-      "delegate"
-      "trash"
+      "matrix"
       "backlog"
       "done";
+  }
+
+  .matrixGrid {
+    grid-area: matrix;
+    display: grid;
+    gap: $spacing;
+    min-height: 0;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+
+    &[data-visible-count="3"] .card:nth-child(3) {
+      grid-column: 1 / -1;
+    }
+
+    &[data-visible-count="2"] {
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    &[data-visible-count="1"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    @media (max-width: 800px) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      grid-auto-rows: minmax(16rem, 1fr);
+
+      &[data-visible-count="3"] .card:nth-child(3) {
+        grid-column: auto;
+      }
+    }
   }
 
   .card {
@@ -44,16 +75,11 @@ $sides: done, backlog;
     display: flex;
     flex-direction: column;
     min-height: 0;
+    min-width: 0;
 
     &.matrix {
       color: $cardText;
       background: $cardBackground;
-
-      @each $card in $cards {
-        &##{$card} {
-          grid-area: #{$card};
-        }
-      }
     }
 
     &.side {
@@ -72,15 +98,19 @@ $sides: done, backlog;
       flex-grow: 0;
       justify-content: space-between;
       align-items: flex-end;
+      gap: 0.5rem;
       margin-bottom: $spacing;
 
       h2 {
         margin: 0;
         font-weight: normal;
         font-size: 1.7rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       button {
+        flex-shrink: 0;
         background-color: $button;
       }
     }

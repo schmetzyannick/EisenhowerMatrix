@@ -1,9 +1,10 @@
-import {TaskSection} from './TaskSection';
-import {IApiTaskList} from '../../../shared/types/IApiTaskList';
-import {IApiTask} from '../../../shared/types/IApiTask';
 import {isDevMode} from '@angular/core';
+import {IApiTask} from '../../../shared/types/IApiTask';
+import {IApiTaskList} from '../../../shared/types/IApiTaskList';
+import {DEFAULT_QUADRANT_POSITIONS, IQuadrantConfig, MATRIX_QUADRANTS} from '../../../shared/types/IQuadrantConfig';
 import {TaskListEnum} from '../../../shared/types/TaskListEnum';
 import {AppComponent} from '../app/app.component';
+import {TaskSection} from './TaskSection';
 
 /**
  * TaskPersistenceUtils.
@@ -44,7 +45,7 @@ export class TaskPersistenceUtils {
     }
 
     /**
-     *  Api call to update a task.
+     * Api call to update a task.
      * @param task Task to update.
      */
     public static async updateTask(task: IApiTask): Promise<void> {
@@ -80,15 +81,39 @@ export class TaskPersistenceUtils {
     }
 
     /**
+     * Persists customized quadrant titles, positions, and visibility via PATCH /api/tasklist/quadrants.
+     * @param quadrants Complete array of 4 matrix quadrant configurations.
+     * @returns Updated quadrant configurations persisted by the backend.
+     */
+    public static async saveQuadrantConfigs(quadrants: IQuadrantConfig[]): Promise<IQuadrantConfig[]> {
+        const serverHost = TaskPersistenceUtils.getBackendUrlPrefix();
+        const response = await fetch(serverHost + 'api/tasklist/quadrants', {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                quadrants,
+            }),
+        });
+        if (!response.ok) {
+            const errorBody = (await response.json().catch(() => ({}))) as {error?: string};
+            throw new Error(errorBody.error || `Failed to save quadrant settings (${response.status})`);
+        }
+        const body = (await response.json()) as {quadrants: IQuadrantConfig[]};
+        return body.quadrants;
+    }
+
+    /**
      * Load all tasks from the backend.
      * @param sections Sections, to lkoad the tasks for.
      * @param matrix Component, to load the tasks into.
+     * @returns Hydrated sections and next task counter.
      */
     public static async loadAllTaskSections(
         sections: TaskSection[],
         matrix: AppComponent,
     ): Promise<{listRefs: TaskSection[]; counter: number}> {
-        // load sections from local storage
         let counter = 1;
         const serverHost = TaskPersistenceUtils.getBackendUrlPrefix();
         const taskListsResp = await fetch(serverHost + 'api/tasklist');
@@ -103,26 +128,42 @@ export class TaskPersistenceUtils {
                 matrix.doneSection.sectionTitle,
             ];
             return await TaskPersistenceUtils.createSections(listNames);
-        } else {
-            for (const section of taskLists) {
-                const frontendSection = sections.find((s) => s.sectionTitle === section.name);
-                if (frontendSection !== undefined) {
-                    for (let task of section.tasks) {
-                        if (task[3] === -1) {
-                            // migrates default values priorityInList
-                            task[3] = counter;
-                        }
-                        await TaskPersistenceUtils.removeTask({name: section.name, task});
-                        task = ['Task' + counter, task[1], task[2], task[3]];
-                        frontendSection.taskList.push(task);
-                        await TaskPersistenceUtils.addTask({name: section.name, task});
-                        counter++;
-                    }
-                    frontendSection.taskList.sort((a, b) => a[3] - b[3]);
-                }
-            }
-            return {listRefs: sections, counter: counter};
         }
+        for (const section of taskLists) {
+            const frontendSection = sections.find((s) => s.sectionTitle === section.name);
+            if (frontendSection !== undefined) {
+                TaskPersistenceUtils.hydrateSectionMetadata(frontendSection, section);
+                counter = await TaskPersistenceUtils.hydrateSectionTasks(frontendSection, section, counter);
+            }
+        }
+        return {listRefs: sections, counter: counter};
+    }
+
+    private static hydrateSectionMetadata(frontendSection: TaskSection, section: IApiTaskList): void {
+        const isMatrix = MATRIX_QUADRANTS.includes(section.name);
+        frontendSection.displayTitle = isMatrix ? (section.displayTitle ?? section.name) : section.name;
+        frontendSection.position = isMatrix ? (section.position ?? DEFAULT_QUADRANT_POSITIONS[section.name]) : null;
+        frontendSection.visible = isMatrix ? (section.visible ?? true) : true;
+    }
+
+    private static async hydrateSectionTasks(
+        frontendSection: TaskSection,
+        section: IApiTaskList,
+        startCounter: number,
+    ): Promise<number> {
+        let counter = startCounter;
+        for (let task of section.tasks) {
+            if (task[3] === -1) {
+                task[3] = counter;
+            }
+            await TaskPersistenceUtils.removeTask({name: section.name, task});
+            task = ['Task' + counter, task[1], task[2], task[3]];
+            frontendSection.taskList.push(task);
+            await TaskPersistenceUtils.addTask({name: section.name, task});
+            counter++;
+        }
+        frontendSection.taskList.sort((a, b) => a[3] - b[3]);
+        return counter;
     }
 
     private static async createSections(
@@ -140,13 +181,7 @@ export class TaskPersistenceUtils {
                 }),
             });
         }
-        const listRefs: TaskSection[] = [];
-        listNames.forEach((list) => {
-            listRefs.push({
-                sectionTitle: list,
-                taskList: [],
-            });
-        });
+        const listRefs: TaskSection[] = listNames.map((list) => new TaskSection(list));
         return {
             listRefs,
             counter: 0,
