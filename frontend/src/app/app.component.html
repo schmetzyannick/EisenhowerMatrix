@@ -1,9 +1,11 @@
-<div id="appContainer">
+<div id="appContainer" cdkDropListGroup>
   <div id="backlog" class="side card">
     <div class="titleContainer">
-      <h2>{{ backLogSection.sectionTitle }}</h2>
+      <h2>{{ backLogSection.displayTitle }}</h2>
       <button
+        type="button"
         mat-mini-fab
+        aria-label="Add task to Backlog"
         (click)="addTask(backLogSection.sectionTitle)"
       >
         <mat-icon>add</mat-icon>
@@ -12,16 +14,8 @@
     <form class="taskForm">
       <div
         cdkDropList
-        #backLogSectionDropList="cdkDropList"
+        [attr.data-list-name]="backLogSection.sectionTitle"
         [cdkDropListData]="backLogSection.taskList"
-        [cdkDropListConnectedTo]="[
-          doneSectionDropList,
-          backLogSectionDropList,
-          nowSectionDropList,
-          ownSectionDropList,
-          delegateSectionDropList,
-          trashSectionDropList
-        ]"
         (cdkDropListDropped)="drop($event)"
         class="dropSection"
       >
@@ -39,189 +33,73 @@
         ></app-task>
       </div>
     </form>
-</div>
-  <div id="now" class="matrix card">
-    <div class="titleContainer">
-      <h2>{{ nowSection.sectionTitle }}</h2>
-      <button
-        mat-mini-fab
-        (click)="addTask(nowSection.sectionTitle)"
-      >
-        <mat-icon>add</mat-icon>
-      </button>
-    </div>
-    <form class="taskForm">
-      <div
-        cdkDropList
-        #nowSectionDropList="cdkDropList"
-        [cdkDropListData]="nowSection.taskList"
-        [cdkDropListConnectedTo]="[
-          doneSectionDropList,
-          backLogSectionDropList,
-          nowSectionDropList,
-          ownSectionDropList,
-          delegateSectionDropList,
-          trashSectionDropList
-        ]"
-        (cdkDropListDropped)="drop($event)"
-        class="dropSection"
-      >
-        <app-task
-          *ngFor="let task of nowSection.taskList"
-          [listName]="nowSection.sectionTitle"
-          [ident]="task[0]"
-          [desc]="task[1]"
-          [doneState]="task[2]"
-          [priorityInList]="task[3]"
-          (deleteInParent)="deleteTask($event)"
-          (changeTaskValue)="updateTask($event)"
-          (checkBoxClicked)="taskCheckBoxClicked($event)"
-          cdkDrag
-        ></app-task>
-      </div>
-    </form>
   </div>
-  <div id="delegate" class="matrix card">
-    <div class="titleContainer">
-      <h2>{{ delegateSection.sectionTitle }}</h2>
-      <button
-        mat-mini-fab
-        (click)="addTask(delegateSection.sectionTitle)"
-      >
-        <mat-icon>add</mat-icon>
-      </button>
-    </div>
-    <form class="taskForm">
-      <div
-        cdkDropList
-        #delegateSectionDropList="cdkDropList"
-        [cdkDropListData]="delegateSection.taskList"
-        [cdkDropListConnectedTo]="[
-          doneSectionDropList,
-          backLogSectionDropList,
-          nowSectionDropList,
-          ownSectionDropList,
-          delegateSectionDropList,
-          trashSectionDropList
-        ]"
-        (cdkDropListDropped)="drop($event)"
-        class="dropSection"
-      >
-        <app-task
-          *ngFor="let task of delegateSection.taskList"
-          [listName]="delegateSection.sectionTitle"
-          [ident]="task[0]"
-          [desc]="task[1]"
-          [doneState]="task[2]"
-          [priorityInList]="task[3]"
-          (deleteInParent)="deleteTask($event)"
-          (changeTaskValue)="updateTask($event)"
-          (checkBoxClicked)="taskCheckBoxClicked($event)"
-          cdkDrag
-        ></app-task>
+
+  <div
+    id="matrixGrid"
+    class="matrixGrid"
+    [attr.data-visible-count]="visibleMatrixSections.length"
+  >
+    <div
+      *ngFor="let section of visibleMatrixSections; trackBy: trackBySectionTitle"
+      [id]="section.sectionTitle.toLowerCase()"
+      [attr.data-quadrant]="section.sectionTitle"
+      class="matrix card"
+    >
+      <div class="titleContainer">
+        <h2>{{ section.displayTitle }}</h2>
+        <button
+          type="button"
+          mat-mini-fab
+          [attr.aria-label]="'Add task to ' + section.displayTitle"
+          (click)="addTask(section.sectionTitle)"
+        >
+          <mat-icon>add</mat-icon>
+        </button>
       </div>
-    </form>
-  </div>
-  <div id="own" class="matrix card">
-    <div class="titleContainer">
-      <h2>{{ ownSection.sectionTitle }}</h2>
-      <button
-        mat-mini-fab
-        (click)="addTask(ownSection.sectionTitle)"
-      >
-        <mat-icon>add</mat-icon>
-      </button>
+      <form class="taskForm">
+        <div
+          cdkDropList
+          [attr.data-list-name]="section.sectionTitle"
+          [cdkDropListData]="section.taskList"
+          (cdkDropListDropped)="drop($event)"
+          class="dropSection"
+        >
+          <app-task
+            *ngFor="let task of section.taskList"
+            [listName]="section.sectionTitle"
+            [ident]="task[0]"
+            [desc]="task[1]"
+            [doneState]="task[2]"
+            [priorityInList]="task[3]"
+            (deleteInParent)="deleteTask($event)"
+            (changeTaskValue)="updateTask($event)"
+            (checkBoxClicked)="taskCheckBoxClicked($event)"
+            cdkDrag
+          ></app-task>
+        </div>
+      </form>
     </div>
-    <form class="taskForm">
-      <div
-        cdkDropList
-        #ownSectionDropList="cdkDropList"
-        [cdkDropListData]="ownSection.taskList"
-        [cdkDropListConnectedTo]="[
-          doneSectionDropList,
-          backLogSectionDropList,
-          nowSectionDropList,
-          ownSectionDropList,
-          delegateSectionDropList,
-          trashSectionDropList
-        ]"
-        (cdkDropListDropped)="drop($event)"
-        class="dropSection"
-      >
-        <app-task
-          *ngFor="let task of ownSection.taskList"
-          [listName]="ownSection.sectionTitle"
-          [ident]="task[0]"
-          [desc]="task[1]"
-          [doneState]="task[2]"
-          [priorityInList]="task[3]"
-          (deleteInParent)="deleteTask($event)"
-          (changeTaskValue)="updateTask($event)"
-          (checkBoxClicked)="taskCheckBoxClicked($event)"
-          cdkDrag
-        ></app-task>
-      </div>
-    </form>
-  </div>
-  <div id="trash" class="matrix card">
-    <div class="titleContainer">
-      <h2>{{ trashSection.sectionTitle }}</h2>
-      <button
-        mat-mini-fab
-        (click)="addTask(trashSection.sectionTitle)"
-      >
-        <mat-icon>add</mat-icon>
-      </button>
-    </div>
-    <form class="taskForm">
-      <div
-        cdkDropList
-        #trashSectionDropList="cdkDropList"
-        [cdkDropListData]="trashSection.taskList"
-        [cdkDropListConnectedTo]="[
-          doneSectionDropList,
-          backLogSectionDropList,
-          nowSectionDropList,
-          ownSectionDropList,
-          delegateSectionDropList,
-          trashSectionDropList
-        ]"
-        (cdkDropListDropped)="drop($event)"
-        class="dropSection"
-      >
-        <app-task
-          *ngFor="let task of  trashSection.taskList"
-          [listName]="trashSection.sectionTitle"
-          [ident]="task[0]"
-          [desc]="task[1]"
-          [doneState]="task[2]"
-          [priorityInList]="task[3]"
-          (deleteInParent)="deleteTask($event)"
-          (changeTaskValue)="updateTask($event)"
-          (checkBoxClicked)="taskCheckBoxClicked($event)"
-          cdkDrag
-        ></app-task>
-      </div>
-    </form>
   </div>
 
   <div id="done" class="side card">
     <div class="titleContainer">
-      <h2>{{ doneSection.sectionTitle }}</h2>
+      <h2>{{ doneSection.displayTitle }}</h2>
+      <button
+        id="quadrantSettingsBtn"
+        type="button"
+        mat-mini-fab
+        aria-label="Quadrant settings"
+        (click)="openSettingsDialog()"
+      >
+        <mat-icon>settings</mat-icon>
+      </button>
     </div>
     <form class="taskForm">
       <div
         cdkDropList
-        #doneSectionDropList="cdkDropList"
+        [attr.data-list-name]="doneSection.sectionTitle"
         [cdkDropListData]="doneSection.taskList"
-        [cdkDropListConnectedTo]="[
-            doneSectionDropList,
-            backLogSectionDropList,
-            nowSectionDropList,
-            ownSectionDropList,
-            delegateSectionDropList,
-            trashSectionDropList
-          ]"
         (cdkDropListDropped)="drop($event)"
         class="dropSection"
       >

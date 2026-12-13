@@ -69,6 +69,19 @@ test.describe("Eisenhower Matrix Interactive Card Smoke Tests", () => {
         }
         createdTaskId = null;
         smokeDescriptionPrefix = null;
+
+        await request
+            .patch("/api/tasklist/quadrants", {
+                data: {
+                    quadrants: [
+                        {name: "Own", displayTitle: "Own", position: 0, visible: true},
+                        {name: "Now", displayTitle: "Now", position: 1, visible: true},
+                        {name: "Trash", displayTitle: "Trash", position: 2, visible: true},
+                        {name: "Delegate", displayTitle: "Delegate", position: 3, visible: true},
+                    ],
+                },
+            })
+            .catch(() => undefined);
     });
 
     test("creates, edits, drags across quadrants, toggles Done/Backlog, persists across reload, and deletes a task card", async ({
@@ -200,5 +213,154 @@ test.describe("Eisenhower Matrix Interactive Card Smoke Tests", () => {
         expect(consoleErrors).toEqual([]);
         expect(pageErrors).toEqual([]);
         expect(consoleWarnings.filter((w) => w.includes("NG01354"))).toEqual([]);
+    });
+
+    test("customizes quadrant titles, order, and visibility, preserves hidden tasks, and supports task ops, cancel, and reset", async ({
+        page,
+    }) => {
+        await page.goto("/");
+        await expect(page.locator("#appContainer")).toBeVisible();
+        await page.waitForLoadState("networkidle");
+
+        // AC-1: Default titles & order in .matrixGrid
+        await expect(page.locator(".matrixGrid")).toHaveAttribute("data-visible-count", "4");
+        await expect(page.locator(".matrixGrid .card h2")).toHaveText(["Own", "Now", "Trash", "Delegate"]);
+
+        // Create a task in Trash so we can verify hidden tasks are preserved (AC-8)
+        const [trashPutRes] = await Promise.all([
+            page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "PUT"),
+            page.locator("#trash .titleContainer button").click(),
+        ]);
+        expect(trashPutRes.status()).toBe(200);
+        const trashPutPayload = trashPutRes.request().postDataJSON() as {task: {task: [string, string, boolean, number]}};
+        const trashTaskId = trashPutPayload.task.task[0];
+        const trashTaskText = `Smoke Card Hidden ${Date.now()}`;
+        smokeDescriptionPrefix = trashTaskText;
+        const trashTextarea = page.locator(`#trash .taskContainer[id="${trashTaskId}"] textarea`);
+        await Promise.all([
+            page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "PATCH"),
+            (async () => {
+                await trashTextarea.fill(trashTaskText);
+                await trashTextarea.blur();
+            })(),
+        ]);
+        await page.waitForLoadState("networkidle");
+
+        // AC-6: Cancel discards edits without sending PATCH
+        let patchCallsOnCancel = 0;
+        const trackPatch = (req: {url: () => string; method: () => string}): void => {
+            if (req.url().includes("/api/tasklist/quadrants") && req.method() === "PATCH") {
+                patchCallsOnCancel++;
+            }
+        };
+        page.on("request", trackPatch);
+
+        await page.locator("#quadrantSettingsBtn").click();
+        await expect(page.locator("#quadrant-title-Now")).toBeVisible();
+        await page.locator("#quadrant-title-Now").fill("Should Not Save");
+        await page.locator("#cancelQuadrantsBtn").click();
+        await expect(page.locator("#quadrant-title-Now")).toHaveCount(0);
+        expect(patchCallsOnCancel).toBe(0);
+        await expect(page.locator("#now h2")).toHaveText("Now");
+        page.off("request", trackPatch);
+
+        // AC-2, AC-3, AC-8: Rename Now, move Delegate up twice (to slot 1), hide Trash, and Save
+        await page.locator("#quadrantSettingsBtn").click();
+        await page.locator("#quadrant-title-Now").fill("Urgent & Important");
+        await page.locator("#quadrant-title-Own").fill("Schedule");
+        await page.locator('button[aria-label="Move Delegate up"]').click();
+        await page.locator('button[aria-label="Move Delegate up"]').click();
+        await page.locator('#quadrant-visible-Trash button[role="switch"]').click();
+
+        // AC-7: Invalid title disables Save button
+        await page.locator("#quadrant-title-Delegate").fill("   ");
+        await expect(page.locator("#saveQuadrantsBtn")).toBeDisabled();
+        await page.locator("#quadrant-title-Delegate").fill("Assign");
+        await expect(page.locator("#saveQuadrantsBtn")).toBeEnabled();
+
+        const [savePatchRes] = await Promise.all([
+            page.waitForResponse(
+                (res) => res.url().includes("/api/tasklist/quadrants") && res.request().method() === "PATCH",
+            ),
+            page.locator("#saveQuadrantsBtn").click(),
+        ]);
+        expect(savePatchRes.status()).toBe(200);
+        await page.waitForLoadState("networkidle");
+
+        await expect(page.locator(".matrixGrid")).toHaveAttribute("data-visible-count", "3");
+        await expect(page.locator("#trash")).toHaveCount(0);
+        await expect(page.locator(".matrixGrid .card h2")).toHaveText(["Schedule", "Assign", "Urgent & Important"]);
+
+        // Persist across full page reload
+        await page.reload();
+        await page.waitForLoadState("networkidle");
+        await expect(page.locator(".matrixGrid")).toHaveAttribute("data-visible-count", "3");
+        await expect(page.locator(".matrixGrid .card h2")).toHaveText(["Schedule", "Assign", "Urgent & Important"]);
+
+        // AC-4: Task operations (add, edit, drag between renamed quadrants) work under canonical keys
+        const [addNowRes] = await Promise.all([
+            page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "PUT"),
+            page.locator("#now .titleContainer button").click(),
+        ]);
+        expect(addNowRes.status()).toBe(200);
+        const nowPutPayload = addNowRes.request().postDataJSON() as {task: {task: [string, string, boolean, number]}};
+        createdTaskId = nowPutPayload.task.task[0];
+
+        const renamedCardText = `Smoke Card Renamed ${Date.now()}`;
+        const nowTextarea = page.locator(`#now .taskContainer[id="${createdTaskId}"] textarea`);
+        await Promise.all([
+            page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "PATCH"),
+            (async () => {
+                await nowTextarea.fill(renamedCardText);
+                await nowTextarea.blur();
+            })(),
+        ]);
+        await page.waitForLoadState("networkidle");
+
+        await Promise.all([
+            page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "POST"),
+            dragCardToSection(
+                page,
+                page.locator(`#now .taskContainer[id="${createdTaskId}"]`),
+                page.locator("#own .dropSection"),
+            ),
+        ]);
+        await page.waitForLoadState("networkidle");
+        await expect(page.locator(`#own .taskContainer[id="${createdTaskId}"]`)).toBeVisible();
+
+        // Delete the moved test card
+        await Promise.all([
+            page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "DELETE"),
+            page.locator(`#own .taskContainer[id="${createdTaskId}"] button`).click(),
+        ]);
+        createdTaskId = null;
+        await page.waitForLoadState("networkidle");
+
+        // AC-8: Minimum 1 visible guard & re-enabling Trash restores its tasks
+        await page.locator("#quadrantSettingsBtn").click();
+        await page.locator('#quadrant-visible-Own button[role="switch"]').click();
+        await page.locator('#quadrant-visible-Delegate button[role="switch"]').click();
+        await expect(page.locator('#quadrant-visible-Now button[role="switch"]')).toBeDisabled();
+        await expect(page.locator(".minVisibleHint")).toContainText("At least 1 quadrant must remain visible");
+
+        // AC-5: Reset to Defaults + Save restores all 4 quadrants and Trash task reappears
+        await page.locator("#resetQuadrantsBtn").click();
+        const [resetPatchRes] = await Promise.all([
+            page.waitForResponse(
+                (res) => res.url().includes("/api/tasklist/quadrants") && res.request().method() === "PATCH",
+            ),
+            page.locator("#saveQuadrantsBtn").click(),
+        ]);
+        expect(resetPatchRes.status()).toBe(200);
+        await page.waitForLoadState("networkidle");
+
+        await expect(page.locator(".matrixGrid")).toHaveAttribute("data-visible-count", "4");
+        await expect(page.locator(".matrixGrid .card h2")).toHaveText(["Own", "Now", "Trash", "Delegate"]);
+        const restoredTrashId = await findCardIdByText(page, "#trash", trashTaskText);
+        await Promise.all([
+            page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "DELETE"),
+            page.locator(`#trash .taskContainer[id="${restoredTrashId}"] button`).click(),
+        ]);
+        smokeDescriptionPrefix = null;
     });
 });

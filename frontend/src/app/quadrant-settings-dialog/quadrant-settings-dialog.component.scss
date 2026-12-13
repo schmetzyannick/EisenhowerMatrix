@@ -1,0 +1,99 @@
+.settingsContent {
+  overscroll-behavior: contain;
+}
+
+.dialogSubtitle {
+  margin-block: 0 0.75rem;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.saveError {
+  padding: 0.5rem 0.75rem;
+  margin-block-end: 0.75rem;
+  border-radius: 4px;
+  background-color: #fce8e6;
+  color: #b3261e;
+  font-size: 0.875rem;
+}
+
+.quadrantList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.quadrantRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 6px;
+  background: #fafafa;
+}
+
+.reorderControls {
+  display: flex;
+  align-items: center;
+}
+
+.dragHandle {
+  cursor: grab;
+  color: #666;
+}
+
+.titleFieldGroup {
+  flex: 1 1 13rem;
+  min-inline-size: 0;
+}
+
+.fieldHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-block-end: 0.25rem;
+}
+
+.fieldLabel {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.defaultHint {
+  font-size: 0.78rem;
+  color: #666;
+}
+
+.titleFormField {
+  inline-size: 100%;
+}
+
+.fieldError {
+  margin-block-start: 0.25rem;
+  font-size: 0.78rem;
+  color: #b3261e;
+}
+
+.visibilityGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.minVisibleHint {
+  font-size: 0.72rem;
+  color: #666;
+}
+
+.dialogActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.resetBtn {
+  margin-inline-end: auto;
+}
