@@ -3,6 +3,7 @@ import {TaskList} from "../database/TaskList";
 import {User} from "../database/User";
 import {Logger} from "../utils/Logger";
 import express from "express";
+import {ApiTaskTuple} from "../../../shared/types/IApiTask";
 import {IApiTaskList} from "../../../shared/types/IApiTaskList";
 
 /**
@@ -19,6 +20,10 @@ export class TaskListRouter {
     }
 
     private static path = "/api/tasklist";
+
+    private static toApiTaskTuple(task: Task): ApiTaskTuple {
+        return [task.name, task.description, task.status, task.priorityInList, task.dueDate ?? null];
+    }
 
     private static async getTaskLists(req: express.Request, res: express.Response): Promise<void> {
         const result: IApiTaskList[] = [];
@@ -44,7 +49,7 @@ export class TaskListRouter {
                 if (tasks !== null) {
                     result.push({
                         name: list.name,
-                        tasks: tasks.map((task) => [task.name, task.description, task.status, task.priorityInList]),
+                        tasks: tasks.map(TaskListRouter.toApiTaskTuple),
                     });
                 } else {
                     result.push({name: list.name, tasks: []});

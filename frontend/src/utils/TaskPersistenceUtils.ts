@@ -113,7 +113,7 @@ export class TaskPersistenceUtils {
                             task[3] = counter;
                         }
                         await TaskPersistenceUtils.removeTask({name: section.name, task});
-                        task = ['Task' + counter, task[1], task[2], task[3]];
+                        task = ['Task' + counter, task[1], task[2], task[3], task[4] ?? null];
                         frontendSection.taskList.push(task);
                         await TaskPersistenceUtils.addTask({name: section.name, task});
                         counter++;

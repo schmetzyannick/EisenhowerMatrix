@@ -1,4 +1,6 @@
+import {ApiTaskTuple} from "./IApiTask";
 import {TaskListEnum} from "./TaskListEnum";
+
 /**
  * Represents a tasklist.
  */
@@ -8,8 +10,7 @@ export interface IApiTaskList {
      */
     name: TaskListEnum;
     /**
-     * List of tasks.
-     * [frontendId, text, done state, priorityInList]
+     * List of tasks as 5-tuples: [frontendId, text, doneState, priorityInList, dueDate].
      */
-    tasks: Array<[string, string, boolean, number]>;
+    tasks: ApiTaskTuple[];
 }

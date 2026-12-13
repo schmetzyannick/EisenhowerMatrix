@@ -6,6 +6,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {TaskSection} from '../utils/TaskSection';
 import {TaskPersistenceUtils} from '../utils/TaskPersistenceUtils';
+import {ApiTaskTuple} from '../../../shared/types/IApiTask';
 import {TaskListEnum} from '../../../shared/types/TaskListEnum';
 import {Logger} from '../utils/Logger';
 import {TaskComponent} from './task/task.component';
@@ -79,11 +80,12 @@ export class AppComponent {
     public addTask(listName: string): void {
         const section = this.listRefs.find((taskSection) => taskSection.sectionTitle === listName);
         if (section !== undefined) {
-            const taskToAdd: [string, string, boolean, number] = [
+            const taskToAdd: ApiTaskTuple = [
                 'Task' + this.taskCounter,
                 'Task' + this.taskCounter,
                 false,
                 section.taskList.length,
+                null,
             ];
             section?.taskList.push(taskToAdd);
             this.taskCounter++;
@@ -111,7 +113,7 @@ export class AppComponent {
             );
             TaskPersistenceUtils.removeTask({
                 name: section.sectionTitle,
-                task: [ident, '', false, -1],
+                task: [ident, '', false, -1, null],
             }).catch((err) => {
                 Logger.error(err);
             });
@@ -122,17 +124,19 @@ export class AppComponent {
      * Updates the task.
      * @param params Task members for the update.
      */
-    public updateTask(params: [string, string, string, number]): void {
+    public updateTask(params: [string, string, string, number, string | null]): void {
         const listName = params[0];
         const ident = params[1];
         const desc = params[2];
+        const dueDate = params[4];
         const section = this.listRefs.find((taskSection) => taskSection.sectionTitle === listName);
         if (section !== undefined) {
             const taskIndex = section.taskList.findIndex((task) => task[0] === ident);
             section.taskList[taskIndex][1] = desc;
+            section.taskList[taskIndex][4] = dueDate;
             TaskPersistenceUtils.updateTask({
                 name: section.sectionTitle,
-                task: [ident, desc, section.taskList[taskIndex][2], params[3]],
+                task: [ident, desc, section.taskList[taskIndex][2], params[3], dueDate],
             }).catch((err) => {
                 Logger.error(err);
             });
@@ -143,7 +147,7 @@ export class AppComponent {
      * Handels the drop event of a task in a section.
      * @param event The angular drop event.
      */
-    public drop(event: CdkDragDrop<[string, string, boolean, number][]>): void {
+    public drop(event: CdkDragDrop<ApiTaskTuple[]>): void {
         const dropContainer = document.getElementById(event.container.id);
         const container = dropContainer?.parentNode?.parentNode as HTMLDivElement;
         const titleContainer = container.firstChild;
@@ -230,7 +234,7 @@ export class AppComponent {
     }
 
     private async updatePositions(
-        event: CdkDragDrop<[string, string, boolean, number][]>,
+        event: CdkDragDrop<ApiTaskTuple[]>,
         containerName: string,
         oldContainerName: string,
     ): Promise<void> {

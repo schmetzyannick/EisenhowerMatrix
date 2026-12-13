@@ -26,7 +26,7 @@ describe("TaskListRouter", () => {
     });
 
     describe("GET /api/tasklist", () => {
-        it("returns tasklists with mapped tasks for the admin user", async () => {
+        it("returns tasklists with mapped 5-tuple tasks (including dueDate and null fallback) for the admin user", async () => {
             vi.spyOn(User, "findOne").mockResolvedValue({id: 1, name: "admin"} as unknown as User);
             vi.spyOn(TaskList, "findAll").mockResolvedValue([
                 {id: 10, name: TaskListEnum.Backlog},
@@ -34,8 +34,9 @@ describe("TaskListRouter", () => {
             ] as unknown as TaskList[]);
             vi.spyOn(Task, "findAll")
                 .mockResolvedValueOnce([
-                    {name: "task-1", description: "First", status: false, priorityInList: 0},
-                    {name: "task-2", description: "Second", status: true, priorityInList: 1},
+                    {name: "task-1", description: "First", status: false, priorityInList: 0, dueDate: "2026-12-20"},
+                    {name: "task-2", description: "Second", status: true, priorityInList: 1, dueDate: null},
+                    {name: "task-3", description: "Legacy row", status: false, priorityInList: 2},
                 ] as unknown as Task[])
                 .mockResolvedValueOnce([] as unknown as Task[]);
 
@@ -47,8 +48,9 @@ describe("TaskListRouter", () => {
                     {
                         name: TaskListEnum.Backlog,
                         tasks: [
-                            ["task-1", "First", false, 0],
-                            ["task-2", "Second", true, 1],
+                            ["task-1", "First", false, 0, "2026-12-20"],
+                            ["task-2", "Second", true, 1, null],
+                            ["task-3", "Legacy row", false, 2, null],
                         ],
                     },
                     {

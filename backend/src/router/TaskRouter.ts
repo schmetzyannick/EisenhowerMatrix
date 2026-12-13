@@ -55,6 +55,7 @@ export class TaskRouter {
                     description: task.task[1],
                     status: task.task[2],
                     priorityInList: task.task[3],
+                    dueDate: task.task[4],
                     taskListId: taskList.id,
                 });
             }
@@ -85,6 +86,7 @@ export class TaskRouter {
                         description: task.task[1],
                         status: task.task[2],
                         priorityInList: task.task[3],
+                        dueDate: task.task[4],
                     },
                     {
                         where: {
@@ -189,6 +191,7 @@ export class TaskRouter {
                         description: task.task[1],
                         status: task.task[2],
                         priorityInList: task.task[3],
+                        dueDate: task.task[4],
                         taskListId: newList.id,
                     },
                     {

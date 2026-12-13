@@ -7,12 +7,12 @@ Authoritative reference for the ubiquitous language, bounded contexts, dependenc
 | Term | Code Symbol & Location | Meaning |
 | :--- | :--- | :--- |
 | **Task List / Quadrant** | `TaskListEnum` (`shared/types/TaskListEnum.ts`) | Canonical Eisenhower buckets: `Backlog`, `Now`, `Own`, `Delegate`, `Trash`, `Done`. |
-| **Task** | `Task` (`backend/src/database/Task.ts`) | Persisted task entity (`tasks` table): `id`, `name` (frontend ID), `description` (user text), `status` (boolean done state), `priorityInList` (integer, default `-1`), `taskListId`. |
+| **Task** | `Task` (`backend/src/database/Task.ts`) | Persisted task entity (`tasks` table): `id`, `name` (frontend ID), `description` (user text), `status` (boolean done state), `priorityInList` (integer, default `-1`), `dueDate` (nullable `DATEONLY` `YYYY-MM-DD`, default `null`), `taskListId`. |
 | **TaskList (Entity)** | `TaskList` (`backend/src/database/TaskList.ts`) | Persisted list entity (`tsaklists` table — legacy name; do not rename without migration): `id`, `name: TaskListEnum`, `userId`. |
 | **User** | `User` (`backend/src/database/User.ts`) | Persisted user (`users` table): `id`, `name`, `passwordHash` (default seeded user: `admin`). |
-| **API Task DTO** | `IApiTask` (`shared/types/IApiTask.ts`) | Wire contract for a single task: `{ name: TaskListEnum, task: [frontendId, text, doneState, priorityInList] }`, validated at runtime by `isIApiTask()`. |
-| **API TaskList DTO** | `IApiTaskList` (`shared/types/IApiTaskList.ts`) | Wire contract for a list: `{ name: TaskListEnum, tasks: Array<[frontendId, text, doneState, priorityInList]> }`. |
-| **Task Section** | `TaskSection` (`frontend/src/utils/TaskSection.ts`) | Frontend UI model pairing a `TaskListEnum` title with its ordered list of task tuples. |
+| **API Task DTO** | `IApiTask` (`shared/types/IApiTask.ts`) | Wire contract for a single task: `{ name: TaskListEnum, task: [frontendId, text, doneState, priorityInList, dueDate] }`, validated at runtime by `isIApiTask()`. |
+| **API TaskList DTO** | `IApiTaskList` (`shared/types/IApiTaskList.ts`) | Wire contract for a list: `{ name: TaskListEnum, tasks: Array<[frontendId, text, doneState, priorityInList, dueDate]> }`. |
+| **Task Section** | `TaskSection` (`frontend/src/utils/TaskSection.ts`) | Frontend UI model pairing a `TaskListEnum` title with its ordered list of 5-tuple tasks (`ApiTaskTuple[]`). |
 
 ## 2. Bounded Contexts & Dependency Direction
 
@@ -37,6 +37,6 @@ Authoritative reference for the ubiquitous language, bounded contexts, dependenc
 ## 3. Domain Invariants
 
 1. **Valid List Names:** Every `TaskList` and API payload `name` must belong to `TaskListEnum`.
-2. **4-Tuple Wire Contract:** Every task over the API is a 4-tuple `[string, string, boolean, number]` (`[frontendId, text, doneState, priorityInList]`), validated by `isIApiTask()`.
+2. **5-Tuple Wire Contract:** Every task over the API is a 5-tuple `[string, string, boolean, number, string | null]` (`[frontendId, text, doneState, priorityInList, dueDate]`), validated by `isIApiTask()` and `isValidDueDate()`.
 3. **Ownership Hierarchy:** Every `Task` references a `TaskList` (`taskListId`), and every `TaskList` references a `User` (`userId`).
-4. **Default Priority:** Unprioritized tasks default `priorityInList` to `-1`.
+4. **Default Priority & Due Date:** Unprioritized tasks default `priorityInList` to `-1`, and tasks without a deadline default `dueDate` to `null`.
