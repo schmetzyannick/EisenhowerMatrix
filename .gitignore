@@ -120,3 +120,6 @@ install/postgresql-*.exe
 install/innosetup-*.exe
 frontend/.angular/cache/
 backend/env.json
+.stryker-tmp/
+reports/
+!tsconfig.backend.json

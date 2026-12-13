@@ -16,13 +16,18 @@ Agent-agnostic guide for all AI coding agents and developers working in `Eisenho
 1. **Guide:** Read `docs/CONSTITUTION.md` and `docs/DOMAIN.md`. For new features, API/schema changes, or architectural refactors, create or read the spec in `docs/specs/` (using `docs/specs/_template/`) before writing code.
 2. **Plan:** Break work into small, atomic tasks that respect DDD bounded contexts.
 3. **TDD Inner Loop:** Follow **Red → Green → Refactor** — write a failing test first, implement the minimal code to pass, then refactor.
-4. **Verify:** Run `npm run lint`, `npm test`, and `npm run build:prod` (plus `npm run smoke:test` for E2E/API/UI flow changes). Review `git diff` before finishing.
+4. **Verify:** Run `npm run verify` (`typecheck`, `lint`, `arch:test`, `test`) and `npm run build:prod` (plus `npm run verify:full` for E2E/API/UI flow changes). Review `git diff` before finishing.
 5. **Solve:** Fix root causes of any failing check directly.
 
 ## Common Commands
 
+- **Inner-loop verification:** `npm run verify` (`typecheck` + `lint` + `arch:test` + `test`)
+- **Full outer-loop verification:** `npm run verify:full` (`verify` + `build:prod` + `smoke:test`)
+- **Type check:** `npm run typecheck`
+- **Architecture boundary check:** `npm run arch:test`
 - **Lint / format:** `npm run lint` (or `npm run lint:fix`)
-- **Unit & contract tests:** `npm test` (runs `npm run backend:test` and `npm run frontend:test -- --watch=false`)
+- **Unit & contract tests:** `npm test` (or `npm run test:coverage` for backend/shared coverage ratchet)
+- **Mutation testing:** `npm run test:mutation` (Stryker on `shared/types`, `backend/src/router`, `backend/src/utils`)
 - **Production build:** `npm run build:prod`
 - **E2E smoke tests:** `npm run smoke:test`
 - **Dev servers:** `npm run backend:serve:dev` and `npm run frontend:start` (port `4201`)
