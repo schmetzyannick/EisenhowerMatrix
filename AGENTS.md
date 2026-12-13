@@ -30,6 +30,7 @@ Agent-agnostic guide for all AI coding agents and developers working in `Eisenho
 - **Mutation testing:** `npm run test:mutation` (Stryker on `shared/types`, `backend/src/router`, `backend/src/utils`)
 - **Production build:** `npm run build:prod`
 - **E2E smoke tests:** `npm run smoke:test`
+- **Install local git hooks:** `npm run hooks:install` (activates `.githooks/pre-commit` and `.githooks/pre-push`)
 - **Dev servers:** `npm run backend:serve:dev` and `npm run frontend:start` (port `4201`)
 
 ## Negative Constraints

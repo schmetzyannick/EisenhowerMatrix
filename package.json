@@ -28,7 +28,8 @@
     "backend:serve:dev": "npm run backend:build:dev && node --inspect ./dist/backend/index.js",
     "backend:build:dev": "cross-env NODE_ENV=development webpack --env development",
     "lint": "eslint backend frontend shared",
-    "lint:fix": "eslint backend frontend shared --fix"
+    "lint:fix": "eslint backend frontend shared --fix",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "repository": {
     "type": "git",
