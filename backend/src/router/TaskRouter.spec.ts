@@ -14,7 +14,11 @@ describe("TaskRouter", () => {
     let app: Express;
     const validTask: IApiTask = {
         name: TaskListEnum.Backlog,
-        task: ["task-1", "Test description", false, 0],
+        task: ["task-1", "Test description", false, 0, null],
+    };
+    const validTaskWithDueDate: IApiTask = {
+        name: TaskListEnum.Backlog,
+        task: ["task-1", "Test description", false, 0, "2026-12-24"],
     };
 
     beforeEach(() => {
@@ -31,7 +35,7 @@ describe("TaskRouter", () => {
     });
 
     describe("PUT /api/task", () => {
-        it("creates a task and returns 200 for a valid payload", async () => {
+        it("creates a task with null dueDate and returns 200 for a valid payload", async () => {
             vi.spyOn(User, "findOne").mockResolvedValue({id: 1, name: "admin"} as unknown as User);
             vi.spyOn(TaskList, "findOne").mockResolvedValue({
                 id: 10,
@@ -48,8 +52,44 @@ describe("TaskRouter", () => {
                 description: "Test description",
                 status: false,
                 priorityInList: 0,
+                dueDate: null,
                 taskListId: 10,
             });
+        });
+
+        it("creates a task with YYYY-MM-DD dueDate and returns 200", async () => {
+            vi.spyOn(User, "findOne").mockResolvedValue({id: 1, name: "admin"} as unknown as User);
+            vi.spyOn(TaskList, "findOne").mockResolvedValue({
+                id: 10,
+                name: TaskListEnum.Backlog,
+            } as unknown as TaskList);
+            const createSpy = vi.spyOn(Task, "create").mockResolvedValue({} as unknown as Task);
+
+            const response = await request(app).put("/api/task").send({task: validTaskWithDueDate});
+
+            expect(response.status).toBe(200);
+            expect(createSpy).toHaveBeenCalledWith({
+                name: "task-1",
+                description: "Test description",
+                status: false,
+                priorityInList: 0,
+                dueDate: "2026-12-24",
+                taskListId: 10,
+            });
+        });
+
+        it("returns 404 when payload is a legacy 4-tuple or has an invalid calendar dueDate", async () => {
+            const fourTupleResponse = await request(app)
+                .put("/api/task")
+                .send({task: {name: TaskListEnum.Backlog, task: ["task-1", "Legacy", false, 0]}});
+            expect(fourTupleResponse.status).toBe(404);
+            expect(fourTupleResponse.body).toEqual({error: "Please provide a proper task!"});
+
+            const badDateResponse = await request(app)
+                .put("/api/task")
+                .send({task: {name: TaskListEnum.Backlog, task: ["task-1", "Bad date", false, 0, "2026-02-30"]}});
+            expect(badDateResponse.status).toBe(404);
+            expect(badDateResponse.body).toEqual({error: "Please provide a proper task!"});
         });
 
         it("returns 404 without double-send when payload is invalid", async () => {
@@ -81,7 +121,35 @@ describe("TaskRouter", () => {
     });
 
     describe("PATCH /api/task", () => {
-        it("updates a task and returns 200 for a valid payload", async () => {
+        it("updates a task including dueDate and returns 200 for a valid payload", async () => {
+            vi.spyOn(User, "findOne").mockResolvedValue({id: 1, name: "admin"} as unknown as User);
+            vi.spyOn(TaskList, "findOne").mockResolvedValue({
+                id: 10,
+                name: TaskListEnum.Backlog,
+            } as unknown as TaskList);
+            const updateSpy = vi.spyOn(Task, "update").mockResolvedValue([1]);
+
+            const response = await request(app).patch("/api/task").send({task: validTaskWithDueDate});
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual({});
+            expect(updateSpy).toHaveBeenCalledWith(
+                {
+                    description: "Test description",
+                    status: false,
+                    priorityInList: 0,
+                    dueDate: "2026-12-24",
+                },
+                {
+                    where: {
+                        taskListId: 10,
+                        name: "task-1",
+                    },
+                },
+            );
+        });
+
+        it("clears a task dueDate to null on PATCH and returns 200", async () => {
             vi.spyOn(User, "findOne").mockResolvedValue({id: 1, name: "admin"} as unknown as User);
             vi.spyOn(TaskList, "findOne").mockResolvedValue({
                 id: 10,
@@ -92,12 +160,12 @@ describe("TaskRouter", () => {
             const response = await request(app).patch("/api/task").send({task: validTask});
 
             expect(response.status).toBe(200);
-            expect(response.body).toEqual({});
             expect(updateSpy).toHaveBeenCalledWith(
                 {
                     description: "Test description",
                     status: false,
                     priorityInList: 0,
+                    dueDate: null,
                 },
                 {
                     where: {
@@ -156,10 +224,10 @@ describe("TaskRouter", () => {
     describe("POST /api/task", () => {
         const movedTask: IApiTask = {
             name: TaskListEnum.Now,
-            task: ["task-1", "Moved description", true, 1],
+            task: ["task-1", "Moved description", true, 1, "2026-12-31"],
         };
 
-        it("moves and updates a task and returns 200 for a valid payload", async () => {
+        it("moves and updates a task including dueDate and returns 200 for a valid payload", async () => {
             vi.spyOn(User, "findOne").mockResolvedValue({id: 1, name: "admin"} as unknown as User);
             vi.spyOn(TaskList, "findOne")
                 .mockResolvedValueOnce({id: 10, name: TaskListEnum.Backlog} as unknown as TaskList)
@@ -178,6 +246,7 @@ describe("TaskRouter", () => {
                     description: "Moved description",
                     status: true,
                     priorityInList: 1,
+                    dueDate: "2026-12-31",
                     taskListId: 20,
                 },
                 {

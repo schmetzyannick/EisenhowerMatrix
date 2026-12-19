@@ -22,7 +22,7 @@ describe('TaskPersistenceUtils', () => {
     it('should send PUT request on addTask()', async () => {
         const task: IApiTask = {
             name: TaskListEnum.Backlog,
-            task: ['Task0', 'Buy milk', false, 0],
+            task: ['Task0', 'Buy milk', false, 0, null],
         };
 
         await TaskPersistenceUtils.addTask(task);
@@ -38,7 +38,7 @@ describe('TaskPersistenceUtils', () => {
     it('should send DELETE request on removeTask()', async () => {
         const task: IApiTask = {
             name: TaskListEnum.Trash,
-            task: ['Task1', '', false, -1],
+            task: ['Task1', '', false, -1, null],
         };
 
         await TaskPersistenceUtils.removeTask(task);
@@ -54,7 +54,7 @@ describe('TaskPersistenceUtils', () => {
     it('should send PATCH request on updateTask()', async () => {
         const task: IApiTask = {
             name: TaskListEnum.Now,
-            task: ['Task2', 'Updated text', true, 1],
+            task: ['Task2', 'Updated text', true, 1, '2026-12-20'],
         };
 
         await TaskPersistenceUtils.updateTask(task);
@@ -70,7 +70,7 @@ describe('TaskPersistenceUtils', () => {
     it('should send POST request on moveTask()', async () => {
         const newTask: IApiTask = {
             name: TaskListEnum.Done,
-            task: ['Task3', 'Finished', true, 0],
+            task: ['Task3', 'Finished', true, 0, '2026-12-31'],
         };
 
         await TaskPersistenceUtils.moveTask(TaskListEnum.Own, newTask);
@@ -127,15 +127,15 @@ describe('TaskPersistenceUtils', () => {
         }
     });
 
-    it('should load, migrate, re-index, and sort existing tasks from DB', async () => {
+    it('should load, migrate, re-index, sort existing tasks and preserve dueDate from DB', async () => {
         fetchSpy.mockResolvedValueOnce({
             json: async () => ({
                 taskLists: [
                     {
                         name: TaskListEnum.Backlog,
                         tasks: [
-                            ['LegacyA', 'Later item', false, 5],
-                            ['LegacyB', 'Migrated item', true, -1],
+                            ['LegacyA', 'Later item', false, 5, '2026-12-20'],
+                            ['LegacyB', 'Migrated item', true, -1, null],
                         ],
                     },
                 ],
@@ -149,8 +149,8 @@ describe('TaskPersistenceUtils', () => {
 
         expect(result.counter).toBe(3);
         expect(sections[0].taskList).toEqual([
-            ['Task2', 'Migrated item', true, 2],
-            ['Task1', 'Later item', false, 5],
+            ['Task2', 'Migrated item', true, 2, null],
+            ['Task1', 'Later item', false, 5, '2026-12-20'],
         ]);
         expect(fetchSpy).toHaveBeenCalledTimes(5);
         expect(fetchSpy).toHaveBeenNthCalledWith(1, expectedPrefix + 'api/tasklist');
@@ -158,28 +158,28 @@ describe('TaskPersistenceUtils', () => {
             method: 'DELETE',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
-                task: {name: TaskListEnum.Backlog, task: ['LegacyA', 'Later item', false, 5]},
+                task: {name: TaskListEnum.Backlog, task: ['LegacyA', 'Later item', false, 5, '2026-12-20']},
             }),
         });
         expect(fetchSpy).toHaveBeenNthCalledWith(3, expectedPrefix + 'api/task', {
             method: 'PUT',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
-                task: {name: TaskListEnum.Backlog, task: ['Task1', 'Later item', false, 5]},
+                task: {name: TaskListEnum.Backlog, task: ['Task1', 'Later item', false, 5, '2026-12-20']},
             }),
         });
         expect(fetchSpy).toHaveBeenNthCalledWith(4, expectedPrefix + 'api/task', {
             method: 'DELETE',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
-                task: {name: TaskListEnum.Backlog, task: ['LegacyB', 'Migrated item', true, 2]},
+                task: {name: TaskListEnum.Backlog, task: ['LegacyB', 'Migrated item', true, 2, null]},
             }),
         });
         expect(fetchSpy).toHaveBeenNthCalledWith(5, expectedPrefix + 'api/task', {
             method: 'PUT',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
-                task: {name: TaskListEnum.Backlog, task: ['Task2', 'Migrated item', true, 2]},
+                task: {name: TaskListEnum.Backlog, task: ['Task2', 'Migrated item', true, 2, null]},
             }),
         });
     });

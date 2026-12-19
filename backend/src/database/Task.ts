@@ -1,4 +1,4 @@
-import {DataTypes, Model, Sequelize} from "sequelize";
+import {DataTypes, Model, ModelAttributes, Sequelize} from "sequelize";
 import {TaskList} from "./TaskList";
 
 /**
@@ -10,45 +10,49 @@ export class Task extends Model {
      * @param sequelize Sequelize instance to.
      */
     public static initialize(sequelize: Sequelize): void {
-        this.init(
-            {
-                id: {
-                    type: DataTypes.INTEGER,
-                    allowNull: false,
-                    autoIncrement: true,
-                    primaryKey: true,
-                },
-                name: {
-                    type: DataTypes.STRING,
-                    allowNull: false,
-                },
-                description: {
-                    type: DataTypes.STRING,
-                    allowNull: false,
-                },
-                status: {
-                    type: DataTypes.BOOLEAN,
-                    allowNull: false,
-                },
-                priorityInList: {
-                    type: DataTypes.INTEGER,
-                    allowNull: false,
-                    defaultValue: -1,
-                },
-                taskListId: {
-                    type: DataTypes.INTEGER,
-                    references: {
-                        model: TaskList,
-                        key: "id",
-                    },
-                },
-            },
-            {
-                sequelize,
-                tableName: "tasks",
-            },
-        );
+        this.init(Task.attributes, {
+            sequelize,
+            tableName: "tasks",
+        });
     }
+
+    private static readonly attributes: ModelAttributes = {
+        id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            autoIncrement: true,
+            primaryKey: true,
+        },
+        name: {
+            type: DataTypes.STRING,
+            allowNull: false,
+        },
+        description: {
+            type: DataTypes.STRING,
+            allowNull: false,
+        },
+        status: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+        },
+        priorityInList: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            defaultValue: -1,
+        },
+        dueDate: {
+            type: DataTypes.DATEONLY,
+            allowNull: true,
+            defaultValue: null,
+        },
+        taskListId: {
+            type: DataTypes.INTEGER,
+            references: {
+                model: TaskList,
+                key: "id",
+            },
+        },
+    };
 
     /**
      * Counter in the database.
@@ -70,6 +74,10 @@ export class Task extends Model {
      * Done or not.
      */
     public priorityInList!: number;
+    /**
+     * Optional calendar due date in YYYY-MM-DD format.
+     */
+    public dueDate!: string | null;
     /**
      * List id.
      */

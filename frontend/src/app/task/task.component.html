@@ -1,4 +1,10 @@
-<div class="taskContainer" [attr.id]="ident" [attr.data-list-name]="listName">
+<div
+  class="taskContainer"
+  [class.overdue]="dueDateStatus === 'overdue'"
+  [class.due-today]="dueDateStatus === 'due-today'"
+  [attr.id]="ident"
+  [attr.data-list-name]="listName"
+>
   <mat-checkbox (change)="checkboxHandler($event.checked)" [checked]="doneState"></mat-checkbox>
   <mat-form-field appearance="fill" subscriptSizing="dynamic">
     <mat-label>Task</mat-label>
@@ -10,8 +16,52 @@
     cdkAutosizeMinRows="1"
     cdkAutosizeMaxRows="3"
     (change)="sendChangeToParent();"></textarea>
-    <button type="button" matSuffix mat-icon-button (click)="removeTask(); $event.preventDefault()">
-      <mat-icon>delete</mat-icon>
-    </button>
+    <div matSuffix class="taskActions">
+      <button
+        type="button"
+        mat-icon-button
+        aria-label="Set due date"
+        (click)="dueDatePicker.open(); $event.preventDefault()"
+      >
+        <mat-icon aria-hidden="true">calendar_today</mat-icon>
+      </button>
+      <button
+        type="button"
+        mat-icon-button
+        aria-label="Delete task"
+        (click)="removeTask(); $event.preventDefault()"
+      >
+        <mat-icon aria-hidden="true">delete</mat-icon>
+      </button>
+    </div>
   </mat-form-field>
+  <input
+    class="dueDateHiddenInput"
+    [matDatepicker]="dueDatePicker"
+    [value]="dueDateAsDate"
+    (dateChange)="onDueDateSelected($event)"
+    aria-hidden="true"
+    tabindex="-1"
+  />
+  <mat-datepicker #dueDatePicker></mat-datepicker>
+  @if (dueDate !== null) {
+    <div class="dueDateRow">
+      <span
+        class="dueDatePill"
+        [class.overdue]="dueDateStatus === 'overdue'"
+        [class.due-today]="dueDateStatus === 'due-today'"
+      >
+        <mat-icon class="dueDateIcon" aria-hidden="true">event</mat-icon>
+        <span>{{ dueDate }}</span>
+        <button
+          type="button"
+          class="clearDueDateButton"
+          aria-label="Clear due date"
+          (click)="clearDueDate(); $event.preventDefault()"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </span>
+    </div>
+  }
 </div>

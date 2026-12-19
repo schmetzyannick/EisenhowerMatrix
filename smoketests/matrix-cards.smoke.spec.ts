@@ -2,7 +2,7 @@ import {expect, Locator, Page, test} from "@playwright/test";
 
 interface IApiTaskListPayload {
     name: string;
-    tasks: [string, string, boolean, number][];
+    tasks: [string, string, boolean, number, string | null][];
 }
 
 async function findCardIdByText(page: Page, sectionSelector: string, text: string): Promise<string> {
@@ -59,7 +59,7 @@ test.describe("Eisenhower Matrix Interactive Card Smoke Tests", () => {
                             data: {
                                 task: {
                                     name: list.name,
-                                    task: [task[0], "", false, 0],
+                                    task: [task[0], "", false, 0, null],
                                 },
                             },
                         });
@@ -71,7 +71,7 @@ test.describe("Eisenhower Matrix Interactive Card Smoke Tests", () => {
         smokeDescriptionPrefix = null;
     });
 
-    test("creates, edits, drags across quadrants, toggles Done/Backlog, persists across reload, and deletes a task card", async ({
+    test("creates, edits, sets/clears due date, drags across quadrants, toggles Done/Backlog, persists across reload, and deletes a task card", async ({
         page,
     }) => {
         const consoleErrors: string[] = [];
@@ -96,20 +96,24 @@ test.describe("Eisenhower Matrix Interactive Card Smoke Tests", () => {
             await expect(page.locator(sectionId)).toBeVisible();
         }
 
-        // 1. Create a new card in Backlog
+        // 1. Create a new card in Backlog (AC-1: default dueDate is null, no pill)
         const [putResponse] = await Promise.all([
             page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "PUT"),
             page.locator("#backlog .titleContainer button").click(),
         ]);
         expect(putResponse.status()).toBe(200);
         await page.waitForLoadState("networkidle");
-        const putPayload = putResponse.request().postDataJSON() as {task: {task: [string, string, boolean, number]}};
+        const putPayload = putResponse.request().postDataJSON() as {
+            task: {task: [string, string, boolean, number, string | null]};
+        };
         createdTaskId = putPayload.task.task[0];
+        expect(putPayload.task.task[4]).toBeNull();
 
         const backlogCard = page.locator(`#backlog .taskContainer[id="${createdTaskId}"]`);
         await expect(backlogCard).toBeVisible();
+        await expect(backlogCard.locator(".dueDatePill")).toHaveCount(0);
 
-        // 2. Edit the card description and verify reload persistence
+        // 2. Edit the card description and set today's due date via Material Datepicker (AC-2, AC-4)
         const editedText = `Smoke Card ${Date.now()}`;
         smokeDescriptionPrefix = editedText;
         const textarea = backlogCard.locator("textarea");
@@ -123,9 +127,22 @@ test.describe("Eisenhower Matrix Interactive Card Smoke Tests", () => {
         expect(patchResponse.status()).toBe(200);
         await page.waitForLoadState("networkidle");
 
+        await backlogCard.locator('button[aria-label="Set due date"]').click();
+        const todayCell = page.locator("mat-calendar .mat-calendar-body-today").locator("..");
+        const [dueDatePatchResponse] = await Promise.all([
+            page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "PATCH"),
+            todayCell.click(),
+        ]);
+        expect(dueDatePatchResponse.status()).toBe(200);
+        await page.waitForLoadState("networkidle");
+
+        await expect(backlogCard.locator(".dueDatePill")).toBeVisible();
+        await expect(backlogCard).toHaveClass(/due-today/);
+
         await page.reload();
         await page.waitForLoadState("networkidle");
         createdTaskId = await findCardIdByText(page, "#backlog", editedText);
+        await expect(page.locator(`#backlog .taskContainer[id="${createdTaskId}"] .dueDatePill`)).toBeVisible();
 
         // 3. Drag the card from Backlog into Now and verify reload persistence
         const cardInBacklog = page.locator(`#backlog .taskContainer[id="${createdTaskId}"]`);
@@ -139,13 +156,14 @@ test.describe("Eisenhower Matrix Interactive Card Smoke Tests", () => {
         await page.waitForLoadState("networkidle");
 
         await expect(page.locator(`#now .taskContainer[id="${createdTaskId}"]`)).toBeVisible();
+        await expect(page.locator(`#now .taskContainer[id="${createdTaskId}"] .dueDatePill`)).toBeVisible();
         await expect(page.locator(`#backlog .taskContainer[id="${createdTaskId}"]`)).toHaveCount(0);
 
         await page.reload();
         await page.waitForLoadState("networkidle");
         createdTaskId = await findCardIdByText(page, "#now", editedText);
 
-        // 4. Check the task checkbox in Now -> moves card to Done and persists across reload
+        // 4. Check the task checkbox in Now -> moves card to Done, suppresses urgency highlight (AC-4), persists across reload
         const cardInNow = page.locator(`#now .taskContainer[id="${createdTaskId}"]`);
         const [doneMoveResponse] = await Promise.all([
             page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "POST"),
@@ -157,6 +175,8 @@ test.describe("Eisenhower Matrix Interactive Card Smoke Tests", () => {
         const cardInDone = page.locator(`#done .taskContainer[id="${createdTaskId}"]`);
         await expect(cardInDone).toBeVisible();
         await expect(cardInDone.locator('mat-checkbox input[type="checkbox"]')).toBeChecked();
+        await expect(cardInDone.locator(".dueDatePill")).toBeVisible();
+        await expect(cardInDone).not.toHaveClass(/due-today/);
 
         await page.reload();
         await page.waitForLoadState("networkidle");
@@ -165,7 +185,7 @@ test.describe("Eisenhower Matrix Interactive Card Smoke Tests", () => {
             page.locator(`#done .taskContainer[id="${createdTaskId}"] mat-checkbox input[type="checkbox"]`),
         ).toBeChecked();
 
-        // 5. Uncheck the task checkbox in Done -> moves card back to Backlog
+        // 5. Uncheck the task checkbox in Done -> moves card back to Backlog, then clear due date (AC-3)
         const [backlogMoveResponse] = await Promise.all([
             page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "POST"),
             page.locator(`#done .taskContainer[id="${createdTaskId}"] mat-checkbox`).click(),
@@ -177,10 +197,18 @@ test.describe("Eisenhower Matrix Interactive Card Smoke Tests", () => {
         await expect(cardBackInBacklog).toBeVisible();
         await expect(cardBackInBacklog.locator('mat-checkbox input[type="checkbox"]')).not.toBeChecked();
 
+        const [clearDueResponse] = await Promise.all([
+            page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "PATCH"),
+            cardBackInBacklog.locator('button[aria-label="Clear due date"]').click(),
+        ]);
+        expect(clearDueResponse.status()).toBe(200);
+        await page.waitForLoadState("networkidle");
+        await expect(cardBackInBacklog.locator(".dueDatePill")).toHaveCount(0);
+
         // 6. Delete the smoke card and verify deletion persists across reload
         const [deleteResponse] = await Promise.all([
             page.waitForResponse((res) => res.url().includes("/api/task") && res.request().method() === "DELETE"),
-            cardBackInBacklog.locator("button").click(),
+            cardBackInBacklog.locator('button[aria-label="Delete task"]').click(),
         ]);
         expect(deleteResponse.status()).toBe(200);
         await page.waitForLoadState("networkidle");

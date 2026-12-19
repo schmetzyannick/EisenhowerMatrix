@@ -102,7 +102,7 @@ export class TaskPersistenceUtils {
                 matrix.ownSection.sectionTitle,
                 matrix.doneSection.sectionTitle,
             ];
-            return await TaskPersistenceUtils.createSections(listNames);
+            return await TaskPersistenceUtils.createSections(sections, listNames);
         } else {
             for (const section of taskLists) {
                 const frontendSection = sections.find((s) => s.sectionTitle === section.name);
@@ -113,7 +113,7 @@ export class TaskPersistenceUtils {
                             task[3] = counter;
                         }
                         await TaskPersistenceUtils.removeTask({name: section.name, task});
-                        task = ['Task' + counter, task[1], task[2], task[3]];
+                        task = ['Task' + counter, task[1], task[2], task[3], task[4] ?? null];
                         frontendSection.taskList.push(task);
                         await TaskPersistenceUtils.addTask({name: section.name, task});
                         counter++;
@@ -126,6 +126,7 @@ export class TaskPersistenceUtils {
     }
 
     private static async createSections(
+        sections: TaskSection[],
         listNames: TaskListEnum[],
     ): Promise<{listRefs: TaskSection[]; counter: number}> {
         const serverHost = TaskPersistenceUtils.getBackendUrlPrefix();
@@ -140,13 +141,9 @@ export class TaskPersistenceUtils {
                 }),
             });
         }
-        const listRefs: TaskSection[] = [];
-        listNames.forEach((list) => {
-            listRefs.push({
-                sectionTitle: list,
-                taskList: [],
-            });
-        });
+        const listRefs: TaskSection[] = listNames.map(
+            (list) => sections.find((s) => s.sectionTitle === list) ?? new TaskSection(list),
+        );
         return {
             listRefs,
             counter: 0,

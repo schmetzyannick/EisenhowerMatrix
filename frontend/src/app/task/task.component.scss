@@ -3,16 +3,90 @@
 $checkbox-width: 16px;
 
 .taskContainer {
+  position: relative;
   padding-bottom: $spacing;
 
-  mat-checkbox{
+  &.overdue mat-form-field {
+    border-left: 4px solid #c62828;
+  }
+
+  &.due-today mat-form-field {
+    border-left: 4px solid #ef6c00;
+  }
+
+  mat-checkbox {
     display: inline-block;
     width: $checkbox-width;
     transform: translateY(-7px);
     margin-right: $spacing;
   }
 
-  mat-form-field{
+  mat-form-field {
     width: calc(100% - #{$checkbox-width} - #{$spacing});
+  }
+
+  .taskActions {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .dueDateHiddenInput {
+    position: absolute;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+    border: 0;
+    padding: 0;
+  }
+
+  .dueDateRow {
+    margin-top: 0.25rem;
+    padding-left: calc(#{$checkbox-width} + #{$spacing});
+  }
+
+  .dueDatePill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    background-color: rgba(32, 81, 89, 0.12);
+    color: #1f2937;
+
+    &.overdue {
+      background-color: #ffebee;
+      color: #b71c1c;
+    }
+
+    &.due-today {
+      background-color: #fff3e0;
+      color: #e65100;
+    }
+  }
+
+  .dueDateIcon {
+    font-size: 0.875rem;
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .clearDueDateButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 0.125rem;
+    border-radius: 50%;
+
+    mat-icon {
+      font-size: 0.875rem;
+      width: 0.875rem;
+      height: 0.875rem;
+    }
   }
 }

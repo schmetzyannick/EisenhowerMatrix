@@ -22,4 +22,8 @@ export interface ITask {
      * Section position.
      */
     priorityInList: number;
+    /**
+     * Optional calendar due date in YYYY-MM-DD format.
+     */
+    dueDate: string | null;
 }
