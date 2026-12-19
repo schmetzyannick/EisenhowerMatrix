@@ -68,6 +68,27 @@ describe('AppComponent', () => {
         });
     });
 
+    it('should keep backLogSection and listRefs synchronized when bootstrapping an empty DB', async () => {
+        loadAllTaskSectionsSpy.mockRestore();
+        const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+            json: async () => ({taskLists: []}),
+        } as Response);
+
+        const freshFixture = TestBed.createComponent(AppComponent);
+        const freshComponent = freshFixture.componentInstance;
+        freshFixture.detectChanges();
+        await freshFixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        freshComponent.addTask(TaskListEnum.Backlog);
+        freshFixture.detectChanges();
+
+        expect(freshComponent.backLogSection.taskList).toEqual([['Task0', 'Task0', false, 0, null]]);
+        const renderedCards = (freshFixture.nativeElement as HTMLElement).querySelectorAll('#backlog .taskContainer');
+        expect(renderedCards).toHaveLength(1);
+        fetchSpy.mockRestore();
+    });
+
     it('should delete a task from the matching section and persist removal', () => {
         component.nowSection.taskList.push(['Task0', 'Urgent item', false, 0, '2026-12-20']);
 
